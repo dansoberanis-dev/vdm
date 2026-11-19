@@ -1,0 +1,8 @@
+# VDEMETRIO — redirects para Netlify e hosts compatíveis.
+/sobre          /#sobre       301
+/sobre/*        /#sobre       301
+/servico        /#solucoes    301
+/servico/*      /#solucoes    301
+/contato        /#contato     301
+/contato/*      /#contato     301
+/index.html     /             301

@@ -1,0 +1,11 @@
+# VDEMETRIO — redirects para Apache/LiteSpeed.
+Options -MultiViews
+RewriteEngine On
+
+# Consolidação das páginas institucionais antigas.
+RewriteRule ^sobre/?$ https://www.vdemetrio.com.br/#sobre [R=301,L,NE]
+RewriteRule ^servico/?$ https://www.vdemetrio.com.br/#solucoes [R=301,L,NE]
+RewriteRule ^contato/?$ https://www.vdemetrio.com.br/#contato [R=301,L,NE]
+
+# Evita duplicidade entre / e /index.html.
+RewriteRule ^index\.html$ https://www.vdemetrio.com.br/ [R=301,L]
