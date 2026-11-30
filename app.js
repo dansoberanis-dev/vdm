@@ -61,19 +61,23 @@
     if (!heroSection || !heroCopy) return;
     if (window.innerWidth < 1024) {
       heroSection.style.removeProperty('--hero-media-height');
+      heroSection.style.removeProperty('--hero-media-width');
       const sectionBox = heroSection.getBoundingClientRect();
       const copyBox = heroCopy.getBoundingClientRect();
-      const videoHeight = Math.min(Math.round(window.innerWidth), 430);
-      const mediaTop = Math.round(copyBox.bottom - sectionBox.top + 22);
-      heroSection.style.setProperty('--hero-video-h', `${videoHeight}px`);
+      const videoSize = Math.round(window.innerWidth);
+      const mediaTop = Math.round(copyBox.bottom - sectionBox.top + 20);
+      heroSection.style.setProperty('--hero-video-h', `${videoSize}px`);
       heroSection.style.setProperty('--hero-media-top', `${mediaTop}px`);
       return;
     }
     heroSection.style.removeProperty('--hero-video-h');
     const sectionBox = heroSection.getBoundingClientRect();
     const copyBox = heroCopy.getBoundingClientRect();
-    heroSection.style.setProperty('--hero-media-top', `${Math.round(copyBox.top - sectionBox.top)}px`);
-    heroSection.style.setProperty('--hero-media-height', `${Math.round(copyBox.height)}px`);
+    const mediaHeight = Math.round(copyBox.height * 1.1);
+    const mediaTop = Math.round(copyBox.top - sectionBox.top + (copyBox.height - mediaHeight) / 2);
+    heroSection.style.setProperty('--hero-media-top', `${mediaTop}px`);
+    heroSection.style.setProperty('--hero-media-height', `${mediaHeight}px`);
+    heroSection.style.setProperty('--hero-media-width', `${mediaHeight}px`);
   };
   sizeHeroMedia();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeHeroMedia);
