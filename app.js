@@ -62,6 +62,7 @@
     if (window.innerWidth < 1024) {
       heroSection.style.removeProperty('--hero-media-height');
       heroSection.style.removeProperty('--hero-media-width');
+      heroSection.style.removeProperty('--hero-fade-w');
       const sectionBox = heroSection.getBoundingClientRect();
       const copyBox = heroCopy.getBoundingClientRect();
       const videoSize = Math.round(window.innerWidth);
@@ -73,11 +74,15 @@
     heroSection.style.removeProperty('--hero-video-h');
     const sectionBox = heroSection.getBoundingClientRect();
     const copyBox = heroCopy.getBoundingClientRect();
-    const mediaHeight = Math.round(copyBox.height * 1.1);
+    const copyRightEdge = Math.round(copyBox.right);
+    const availableWidth = Math.round(sectionBox.width - copyRightEdge - 20);
+    const mediaWidth = Math.round(Math.min(copyBox.height * 1.3, availableWidth, sectionBox.height - 232));
+    const mediaHeight = mediaWidth;
     const mediaTop = Math.round(copyBox.top - sectionBox.top + (copyBox.height - mediaHeight) / 2);
     heroSection.style.setProperty('--hero-media-top', `${mediaTop}px`);
     heroSection.style.setProperty('--hero-media-height', `${mediaHeight}px`);
-    heroSection.style.setProperty('--hero-media-width', `${mediaHeight}px`);
+    heroSection.style.setProperty('--hero-media-width', `${mediaWidth}px`);
+    heroSection.style.setProperty('--hero-fade-w', `${Math.round(Math.min(132, Math.max(84, availableWidth * 0.18)))}px`);
   };
   sizeHeroMedia();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeHeroMedia);

@@ -476,10 +476,13 @@ dialog[open]{animation:dialog-in .4s var(--ease)}
   .main-nav .nav-cta .icon{width:16px;height:16px}
   .hero{min-height:calc(100svh - 120px);padding:90px 0 126px}
   .hero::before{background:linear-gradient(90deg,var(--navy) 0%,rgba(7,27,43,.98) 27%,rgba(7,27,43,.78) 49%,rgba(7,27,43,.18) 78%,rgba(7,27,43,.25) 100%)}
-  .hero-panel{left:auto;right:0;top:var(--hero-media-top,96px);bottom:auto;height:var(--hero-media-height,min(70vh,520px));width:var(--hero-media-width,460px);opacity:0;transition:opacity .9s ease-out;background:#fff;border-radius:0}
+  .hero-panel{left:auto;right:0;top:var(--hero-media-top,96px);bottom:auto;height:var(--hero-media-height,min(70vh,520px));width:calc(var(--hero-media-width,440px) + var(--hero-fade-w,96px));opacity:0;transition:opacity .9s ease-out;background:transparent;border-radius:0}
   .hero-panel.is-visible{opacity:1}
-  .hero-panel::before{content:"";position:absolute;z-index:4;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--navy) 0%,rgba(7,27,43,.94) 5%,rgba(7,27,43,.62) 12%,rgba(7,27,43,.3) 20%,rgba(7,27,43,.08) 28%,rgba(7,27,43,0) 36%)}
-  .hero-video{object-fit:cover;object-position:center}
+  .hero-panel::before{content:"";display:none;position:absolute;z-index:4;inset:0;pointer-events:none;background:none}
+  .hero-panel::after{content:"";display:none;position:absolute;z-index:4;inset:0;pointer-events:none;background:none}
+  .hero-video{inset:0 0 0 auto;width:var(--hero-media-width,440px);height:100%;object-fit:cover;object-position:center;background:#fff;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--hero-fade-w,110px));mask-image:linear-gradient(90deg,transparent 0,#000 var(--hero-fade-w,110px));-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+  .hero-panel .hero-media,.hero-panel.has-video .hero-media{left:0;right:0;background:transparent;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--hero-fade-w,110px));mask-image:linear-gradient(90deg,transparent 0,#000 var(--hero-fade-w,110px));-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+  .hero-panel .hero-media::before{display:none}
   .hero-media img{opacity:1;object-position:center 46%}
   .hero-slide:first-child img{animation-name:hero-image-in-desktop}
   .hero h1{font-size:clamp(5rem,7.1vw,6.7rem);white-space:nowrap}
