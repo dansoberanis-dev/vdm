@@ -482,7 +482,7 @@ dialog[open]{animation:dialog-in .4s var(--ease)}
   .hero-panel{left:auto;right:var(--hero-media-shift,20px);top:var(--hero-media-top,96px);bottom:auto;height:var(--hero-media-height,min(70vh,520px));width:calc(var(--hero-media-width,440px) + var(--hero-fade-w,96px));opacity:0;transition:opacity .9s ease-out;background:transparent;border-radius:0}
   .hero-panel.is-visible{opacity:1}
   .hero-panel::before{content:"";display:none;position:absolute;z-index:4;inset:0;pointer-events:none;background:none}
-  .hero-panel::after{content:"";display:block;position:absolute;z-index:5;right:0;bottom:0;width:var(--hero-media-width,440px);height:22px;pointer-events:none;background:linear-gradient(0deg,#fff 0%,rgba(255,255,255,.96) 22%,rgba(255,255,255,.72) 55%,rgba(255,255,255,.28) 82%,rgba(255,255,255,0) 100%)}
+  .hero-panel::after{content:"";display:block;position:absolute;z-index:5;top:0;right:0;bottom:0;width:var(--hero-media-width,440px);pointer-events:none;background-image:linear-gradient(0deg,#fff 0%,rgba(255,255,255,.96) 22%,rgba(255,255,255,.72) 55%,rgba(255,255,255,.28) 82%,rgba(255,255,255,0) 100%),linear-gradient(270deg,#fff 0%,rgba(255,255,255,.98) 26%,rgba(255,255,255,.7) 62%,rgba(255,255,255,.2) 88%,rgba(255,255,255,0) 100%);background-size:100% 22px,16px 100%;background-position:bottom left,right top;background-repeat:no-repeat}
   .hero-video{inset:0 0 0 auto;width:var(--hero-media-width,440px);height:100%;object-fit:cover;object-position:center;background:#fff;filter:none}
   .hero-panel .hero-media,.hero-panel.has-video .hero-media{left:0;right:0;background:#fff}
   .hero-panel .hero-media img{opacity:.92}
