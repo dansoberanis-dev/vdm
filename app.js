@@ -63,6 +63,7 @@
       heroSection.style.removeProperty('--hero-media-height');
       heroSection.style.removeProperty('--hero-media-width');
       heroSection.style.removeProperty('--hero-fade-w');
+      heroSection.style.removeProperty('--hero-media-shift');
       const sectionBox = heroSection.getBoundingClientRect();
       const copyBox = heroCopy.getBoundingClientRect();
       const videoSize = Math.round(window.innerWidth);
@@ -83,6 +84,7 @@
     heroSection.style.setProperty('--hero-media-height', `${mediaHeight}px`);
     heroSection.style.setProperty('--hero-media-width', `${mediaWidth}px`);
     heroSection.style.setProperty('--hero-fade-w', `${Math.round(Math.min(132, Math.max(84, availableWidth * 0.18)))}px`);
+    heroSection.style.setProperty('--hero-media-shift', '20px');
   };
   sizeHeroMedia();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeHeroMedia);
