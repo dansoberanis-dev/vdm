@@ -54,6 +54,35 @@
   }, { passive: true });
   updateOnScroll();
 
+  /* No desktop a midia acompanha a altura exata do bloco de texto do hero. */
+  const heroSection = $('.hero');
+  const heroCopy = $('.hero-copy');
+  const sizeHeroMedia = () => {
+    if (!heroSection || !heroCopy) return;
+    if (window.innerWidth < 1024) {
+      heroSection.style.removeProperty('--hero-media-height');
+      const sectionBox = heroSection.getBoundingClientRect();
+      const copyBox = heroCopy.getBoundingClientRect();
+      const videoHeight = Math.min(Math.round(window.innerWidth), 430);
+      const mediaTop = Math.round(copyBox.bottom - sectionBox.top + 22);
+      heroSection.style.setProperty('--hero-video-h', `${videoHeight}px`);
+      heroSection.style.setProperty('--hero-media-top', `${mediaTop}px`);
+      return;
+    }
+    heroSection.style.removeProperty('--hero-video-h');
+    const sectionBox = heroSection.getBoundingClientRect();
+    const copyBox = heroCopy.getBoundingClientRect();
+    heroSection.style.setProperty('--hero-media-top', `${Math.round(copyBox.top - sectionBox.top)}px`);
+    heroSection.style.setProperty('--hero-media-height', `${Math.round(copyBox.height)}px`);
+  };
+  sizeHeroMedia();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeHeroMedia);
+  let heroSizeTimer = 0;
+  window.addEventListener('resize', () => {
+    window.clearTimeout(heroSizeTimer);
+    heroSizeTimer = window.setTimeout(sizeHeroMedia, 120);
+  });
+
   /* Hero media panel: sempre visivel (video ou fotos de fallback). */
   const heroMediaPanel = $('.hero-panel');
   if (heroMediaPanel) {
@@ -76,9 +105,14 @@
       if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {});
     };
     const heroPanel = $('.hero-panel');
+    const heroSectionEl = heroPanel ? heroPanel.closest('.hero') : null;
+    const setVideoState = (on) => {
+      heroPanel.classList.toggle('has-video', on);
+      if (heroSectionEl) heroSectionEl.classList.toggle('has-video', on);
+    };
     const revealVideo = () => {
       if (videoMotion.matches) return;
-      heroPanel.classList.add('has-video');
+      setVideoState(true);
       window.requestAnimationFrame(() => heroVideo.classList.add('is-ready'));
     };
 
@@ -105,7 +139,7 @@
         const source = sourceForViewport();
         if (source && heroVideo.dataset.activeSrc !== source.src) {
           heroVideo.classList.remove('is-ready');
-          document.querySelector('.hero-panel').classList.remove('has-video');
+          setVideoState(false);
           applySource();
         }
       }, 250);
@@ -133,7 +167,7 @@
         if (videoMotion.matches) {
           pauseVideo();
           heroVideo.currentTime = 0;
-          document.querySelector('.hero-panel').classList.remove('has-video');
+          setVideoState(false);
           heroVideo.classList.remove('is-ready');
         } else {
           applySource();
