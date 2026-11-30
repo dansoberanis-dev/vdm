@@ -40,8 +40,9 @@
     progressBar.style.transform = `scaleX(${progress})`;
     header.classList.toggle('scrolled', scrollTop > 16);
 
-    if (!reduceMotion && heroMedia && scrollTop < window.innerHeight * 1.2) {
-      heroMedia.style.transform = `translate3d(0, ${Math.min(scrollTop * 0.1, 80)}px, 0)`;
+    const heroPanel = document.querySelector('.hero-panel');
+    if (!reduceMotion && heroPanel && scrollTop < window.innerHeight * 1.2) {
+      heroPanel.style.transform = `translate3d(0, ${Math.min(scrollTop * 0.06, 46)}px, 0)`;
     }
     ticking = false;
   };
@@ -52,6 +53,101 @@
     }
   }, { passive: true });
   updateOnScroll();
+
+  /* Hero media panel: sempre visivel (video ou fotos de fallback). */
+  const heroMediaPanel = $('.hero-panel');
+  if (heroMediaPanel) {
+    const showPanel = () => heroMediaPanel.classList.add('is-visible');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) showPanel();
+    else window.setTimeout(showPanel, 180);
+  }
+
+  /* Decorative hero video: plays only on capable connections and visible tabs. */
+  const heroVideo = $('#hero-video');
+  if (heroVideo && heroMedia) {
+    const videoMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const saveData = navigator.connection && navigator.connection.saveData === true;
+    let videoObserver = null;
+    const pauseVideo = () => { if (!heroVideo.paused) heroVideo.pause(); };
+    if (videoMotion.matches) { heroVideo.autoplay = false; pauseVideo(); }
+    const playVideo = () => {
+      if (videoMotion.matches || saveData || document.hidden) return;
+      const attempt = heroVideo.play();
+      if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {});
+    };
+    const heroPanel = $('.hero-panel');
+    const revealVideo = () => {
+      if (videoMotion.matches) return;
+      heroPanel.classList.add('has-video');
+      window.requestAnimationFrame(() => heroVideo.classList.add('is-ready'));
+    };
+
+    /* Uma unica fonte por viewport: evita baixar o arquivo da outra composicao. */
+    const sourceForViewport = () => {
+      const sources = $$('source', heroVideo);
+      const desktopSource = sources.find((item) => Number(item.dataset.minWidth) > 0);
+      const mobileSource = sources.find((item) => item.dataset.mobile === 'true');
+      return window.innerWidth >= 1024 ? (desktopSource || mobileSource) : (mobileSource || desktopSource);
+    };
+    const applySource = () => {
+      const source = sourceForViewport();
+      if (!source || heroVideo.dataset.activeSrc === source.src) return;
+      heroVideo.dataset.activeSrc = source.src;
+      heroVideo.poster = source.dataset.mobile === 'true' ? 'assets/hero-video-poster-640.jpg' : 'assets/hero-video-poster.jpg';
+      heroVideo.src = source.src;
+      heroVideo.load();
+      playVideo();
+    };
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        const source = sourceForViewport();
+        if (source && heroVideo.dataset.activeSrc !== source.src) {
+          heroVideo.classList.remove('is-ready');
+          document.querySelector('.hero-panel').classList.remove('has-video');
+          applySource();
+        }
+      }, 250);
+    });
+
+    if (!saveData && !videoMotion.matches) {
+      applySource();
+      heroVideo.addEventListener('loadeddata', revealVideo, { once: true });
+      heroVideo.addEventListener('playing', revealVideo, { once: true });
+      if (heroVideo.readyState >= 2) revealVideo();
+      if ('IntersectionObserver' in window) {
+        videoObserver = new IntersectionObserver((entries) => {
+          if (entries[0].isIntersecting) playVideo();
+          else pauseVideo();
+        }, { threshold: 0.12 });
+        videoObserver.observe(heroVideo);
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) pauseVideo();
+        else playVideo();
+      });
+      window.addEventListener('pagehide', pauseVideo);
+      window.addEventListener('pageshow', playVideo);
+      const handleVideoMotion = () => {
+        if (videoMotion.matches) {
+          pauseVideo();
+          heroVideo.currentTime = 0;
+          document.querySelector('.hero-panel').classList.remove('has-video');
+          heroVideo.classList.remove('is-ready');
+        } else {
+          applySource();
+          playVideo();
+          if (heroVideo.readyState >= 2) revealVideo();
+        }
+      };
+      if (typeof videoMotion.addEventListener === 'function') videoMotion.addEventListener('change', handleVideoMotion);
+      else videoMotion.addListener(handleVideoMotion);
+      playVideo();
+    }
+
+    window.addEventListener('beforeunload', () => { if (videoObserver) videoObserver.disconnect(); }, { once: true });
+  }
 
   /* Decorative hero slideshow: progressive, pausable and motion-aware. */
   const heroSlideshow = $('.hero-slideshow');
@@ -70,8 +166,9 @@
       image.dataset.loaded = 'true';
     };
 
+    const videoIsActive = () => Boolean(document.querySelector('.hero-panel.has-video'));
     const preloadSlides = () => {
-      if (motionPreference.matches) return;
+      if (motionPreference.matches || videoIsActive()) return;
       slides.forEach((slide, index) => { if (index > 0) loadSlide(index); });
     };
 
@@ -90,7 +187,7 @@
 
     const scheduleSlideshow = () => {
       stopSlideshow();
-      if (slides.length < 2 || motionPreference.matches || document.hidden || !heroInView) return;
+      if (slides.length < 2 || motionPreference.matches || document.hidden || !heroInView || videoIsActive()) return;
       slideshowTimer = window.setTimeout(() => {
         showSlide((currentSlide + 1) % slides.length);
         scheduleSlideshow();
