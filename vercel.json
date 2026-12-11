@@ -4,25 +4,65 @@
     {
       "source": "/gerador",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "Cache-Control", "value": "private, no-store, max-age=0" }
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store, max-age=0"
+        }
       ]
     },
     {
       "source": "/gerador/(.*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "Cache-Control", "value": "private, no-store, max-age=0" }
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store, max-age=0"
+        }
       ]
     }
   ],
   "redirects": [
-    { "source": "/sobre", "destination": "/#sobre", "permanent": true },
-    { "source": "/sobre/:path*", "destination": "/#sobre", "permanent": true },
-    { "source": "/servico", "destination": "/#solucoes", "permanent": true },
-    { "source": "/servico/:path*", "destination": "/#solucoes", "permanent": true },
-    { "source": "/contato", "destination": "/#contato", "permanent": true },
-    { "source": "/contato/:path*", "destination": "/#contato", "permanent": true },
-    { "source": "/index.html", "destination": "/", "permanent": true }
+    {
+      "source": "/sobre",
+      "destination": "/#sobre",
+      "permanent": true
+    },
+    {
+      "source": "/sobre/:path*",
+      "destination": "/#sobre",
+      "permanent": true
+    },
+    {
+      "source": "/servico",
+      "destination": "/#solucoes",
+      "permanent": true
+    },
+    {
+      "source": "/servico/:path*",
+      "destination": "/#solucoes",
+      "permanent": true
+    },
+    {
+      "source": "/contato",
+      "destination": "/#contato",
+      "permanent": true
+    },
+    {
+      "source": "/contato/:path*",
+      "destination": "/#contato",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    }
   ]
 }

@@ -9,3 +9,6 @@ RewriteRule ^contato/?$ https://www.vdemetrio.com.br/#contato [R=301,L,NE]
 
 # Evita duplicidade entre / e /index.html.
 RewriteRule ^index\.html$ https://www.vdemetrio.com.br/ [R=301,L]
+
+# Gerador interno: garante a barra final para os caminhos relativos das imagens.
+RewriteRule ^gerador$ /gerador/ [R=301,L,NE]
