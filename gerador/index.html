@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gerador de Proposta · VDEMETRIO</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Heebo:wght@300;400;500;700&family=Crimson+Pro:wght@400;600&family=Arimo:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --accent:#3d8fd6;
+    --accent-soft:#85b53a;
+    --dark:#0b0b0d;
+    --dark2:#14141a;
+    --card:#1a1a22;
+    --text:#ffffff;
+    --muted:#b9b9c2;
+    --line:rgba(255,255,255,.12);
+    /* escala WYSIWYG: preview === PDF (JS mede a caixa da proposta) */
+    --k:1.75;--kv:1.05;--kpx:.0909;--u:11px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Heebo','Montserrat',sans-serif;
+    background:var(--dark);color:var(--text);
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{display:flex;height:100vh;overflow:hidden}
+
+  /* ===== SIDEBAR FORM (tema escuro, fluxo único) ===== */
+  .sidebar{
+    width:410px;min-width:340px;height:100%;overflow-y:auto;
+    background:linear-gradient(180deg,#111118,#0a0a0f);
+    border-right:1px solid var(--line);
+    padding:22px 20px 40px;
+  }
+  .sidebar::-webkit-scrollbar{width:8px}
+  .sidebar::-webkit-scrollbar-thumb{background:#2a2a35;border-radius:8px}
+  .side-logo-band{background:#ffffff;padding:12px 20px;display:block;margin:-22px -20px 14px}
+  .side-logo{height:42px;display:block}
+  .sidebar h1{font-family:'Montserrat',sans-serif;font-size:18px;font-weight:600;letter-spacing:.3px}
+  .sidebar .sub{font-size:12.5px;color:var(--muted);margin:4px 0 16px;line-height:1.5}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;font-weight:500}
+  .field input,.field textarea,.field select{
+    width:100%;background:#0e0e14;color:#fff;font-family:'Heebo',sans-serif;font-size:14px;
+    border:1px solid var(--line);border-radius:8px;padding:10px 12px;outline:none;
+  }
+  .field input:focus,.field textarea:focus{border-color:var(--accent)}
+  .field textarea{min-height:76px;resize:vertical;line-height:1.5}
+  .row{display:flex;gap:10px}
+  .row .field{flex:1}
+  .section-title{font-size:12px;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;margin:20px 0 10px;font-weight:600;border-top:1px solid var(--line);padding-top:14px}
+  .hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .btn-row{display:flex;gap:10px;margin-top:8px}
+  .btn{
+    border:none;border-radius:8px;padding:11px 16px;font-size:13px;font-weight:600;
+    font-family:'Montserrat',sans-serif;cursor:pointer;transition:.15s;flex:1;text-align:center;
+  }
+  .btn-gold{background:var(--accent);color:#fff}
+  .btn-gold:hover{background:var(--accent-soft)}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .btn-ghost:hover{color:#fff;border-color:var(--muted)}
+  .btn-danger{background:transparent;color:#ff6b6b;border:1px solid rgba(255,107,107,.35)}
+  .btn-danger:hover{background:rgba(255,107,107,.12)}
+
+  .item{
+    background:#0e0e14;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;
+  }
+  .item button{background:transparent;border:none;color:#ff6b6b;cursor:pointer;font-size:18px;padding:0 4px}
+  .total-box{
+    display:flex;align-items:center;gap:10px;background:#0e0e14;border:1px solid var(--line);
+    border-radius:10px;padding:12px;margin:10px 0;
+  }
+  .total-box label{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:0;white-space:nowrap}
+  .total-box input{flex:1;background:transparent;border:none;color:#fff;font-size:18px;font-weight:700;font-family:'Montserrat',sans-serif;outline:none}
+
+  /* ===== HISTÓRICO (mini CRM) ===== */
+  .history-list{max-height:280px;overflow-y:auto;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .history-list::-webkit-scrollbar{width:6px}
+  .history-list::-webkit-scrollbar-thumb{background:#2a2a35;border-radius:6px}
+  .hist-item{
+    background:#0e0e14;border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+  }
+  .hist-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .hist-client{font-size:13.5px;font-weight:700;font-family:'Montserrat',sans-serif}
+  .hist-total{font-size:13px;font-weight:700;color:var(--accent-soft);white-space:nowrap}
+  .hist-sub{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+  .hist-actions{display:flex;gap:6px;margin-top:8px;align-items:center}
+  .hist-actions select{
+    background:#14141a;color:#fff;border:1px solid var(--line);border-radius:6px;
+    padding:5px 8px;font-size:11px;flex:1;
+  }
+  .hist-actions button{
+    border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:600;
+    font-family:'Montserrat',sans-serif;cursor:pointer;background:#14141a;color:var(--muted);
+    border:1px solid var(--line);
+  }
+  .hist-actions button:hover{color:#fff}
+  .hist-actions button.del:hover{color:#ff6b6b;border-color:rgba(255,107,107,.4)}
+  .hist-empty{font-size:11.5px;color:var(--muted);font-style:italic;padding:8px 2px}
+
+  /* ===== PREVIEW / PROPOSTA (tema claro) ===== */
+  .preview-wrap{flex:1;padding:28px;background:#050507;overflow:auto;scroll-behavior:smooth}
+  .preview-toolbar{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px}
+  .proposal{
+    width:100%;max-width:1100px;margin:0 auto;
+    background:#ffffff;
+    box-shadow:0 20px 60px rgba(0,0,0,.25);
+    --gold:#0c5ba3;
+    --gold-soft:#85b53a;
+    --text:#1a1a22;
+    --muted:#4a4a55;
+    --line:rgba(0,0,0,.12);
+    --card:#f4f6fa;
+  }
+  .page{
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+    position:relative;
+    width:100%;aspect-ratio:16/9;
+    overflow:hidden;
+    background:#ffffff;
+    color:#1a1a22;
+  }
+  @media (max-width: 900px){
+    .p4{aspect-ratio:auto !important;min-height:calc(var(--bw) * 0.72) !important;padding-bottom:30px}
+  }
+  .page + .page{margin-top:24px}
+  .page-bg{
+    position:absolute;inset:0;
+    background:
+      radial-gradient(1100px 520px at 88% 12%, rgba(133,181,58,.14), transparent 58%),
+      radial-gradient(900px 500px at 8% 92%, rgba(12,91,163,.10), transparent 60%),
+      linear-gradient(135deg,#ffffff 0%,#f3f7fb 55%,#eaf1f8 100%);
+  }
+  .page-bg.photo{
+    background:#f5f7fa;
+  }
+  .cover-bg{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;z-index:1;
+  }
+  /* bloco de texto centralizado entre a logo e a faixa verde */
+  .cover-head{
+    position:absolute;left:7%;right:42%;top:23%;height:43%;z-index:3;
+    display:flex;flex-direction:column;justify-content:center;
+  }
+  /* faixa branca inferior: evento à esquerda, cliente à direita (mesma altura) */
+  .cover-foot{
+    position:absolute;left:7%;right:7%;bottom:2%;z-index:3;
+    display:flex;justify-content:space-between;align-items:flex-end;gap:5%;
+  }
+  .cover-event{
+    font-family:'Montserrat',sans-serif;font-weight:700;line-height:1.15;
+    font-size:calc(1.2 * var(--k) * var(--u));color:#0c5ba3;
+  }
+  .cover-foot .client-slot{
+    position:static;transform:none;max-width:46%;text-align:right;
+  }
+  .cover-foot .client-name{font-size:calc(1.55 * var(--k) * var(--u));line-height:1.15}
+  .content{position:relative;z-index:2;padding:6% 7%;height:100%;display:flex;flex-direction:column}
+
+  /* logo VDEMETRIO fixa na capa (topo-esquerdo) */
+  .cover-logo{position:absolute;top:5.5%;left:7%;z-index:3;max-height:calc(11 * var(--u));max-width:calc(36 * var(--u));object-fit:contain}
+  /* logo menor no topo-direito das páginas 3 e 4 */
+  .corner-logo{position:absolute;top:5.5%;right:7%;z-index:3;max-height:calc(7 * var(--u));max-width:calc(24 * var(--u));object-fit:contain}
+  .p3 .title,.p4 .title{max-width:62%}
+
+  /* cliente (nome) no meio-direito da capa */
+  .client-slot{position:absolute;right:7%;top:50%;transform:translateY(-50%);z-index:3;max-width:38%;text-align:right}
+  .client-kicker{font-size:calc(.85 * var(--k) * var(--u));letter-spacing:calc(3 * var(--kpx) * var(--u));text-transform:uppercase;color:#0c5ba3;font-weight:600;margin-bottom:calc(.6 * var(--kv) * var(--u))}
+  .client-name{font-size:calc(1.9 * var(--k) * var(--u));font-weight:700;line-height:1.15;color:#1a1a22;font-family:'Montserrat',sans-serif}
+
+  /* cliente: canto inferior-esquerdo na página do evento */
+  .client-slot.p3-slot{top:auto;bottom:6%;left:7%;right:auto;transform:none;text-align:left}
+  .client-slot.p3-slot .client-name{font-size:calc(1.35 * var(--k) * var(--u))}
+
+  .kicker{font-size:calc(1 * var(--k) * var(--u));color:var(--gold);letter-spacing:calc(3 * var(--kpx) * var(--u));text-transform:uppercase;font-weight:600;margin-bottom:calc(1.2 * var(--kv) * var(--u))}
+  .title{font-size:calc(3.8 * var(--k) * var(--u));font-weight:700;line-height:1.05;letter-spacing:calc(-.5 * var(--kpx) * var(--u))}
+  .title .gold{background:linear-gradient(90deg,#0c5ba3,#85b53a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .subtitle{font-size:calc(1.4 * var(--k) * var(--u));font-weight:400;color:var(--muted);margin-top:calc(1.6 * var(--kv) * var(--u));font-family:'Crimson Pro',serif}
+  .line{height:calc(3 * var(--kpx) * var(--u));width:calc(120 * var(--kpx) * var(--u));background:linear-gradient(90deg,#0c5ba3,#85b53a);margin:calc(1.8 * var(--kv) * var(--u)) 0}
+  .tagline{font-size:calc(.9 * var(--k) * var(--u));letter-spacing:calc(2.5 * var(--kpx) * var(--u));text-transform:uppercase;color:#0c5ba3;font-weight:600;margin-bottom:calc(1 * var(--kv) * var(--u))}
+
+  /* page 2 quem somos */
+  .p2 .title{font-size:calc(2.5 * var(--k) * var(--u))}
+  .p2 .body{font-size:calc(1.12 * var(--k) * var(--u));line-height:1.55;color:#2a2a35;max-width:82%;margin-top:calc(2.2 * var(--kv) * var(--u))}
+  .loc-line{margin-top:calc(2.4 * var(--kv) * var(--u));font-size:calc(.95 * var(--k) * var(--u));letter-spacing:calc(2 * var(--kpx) * var(--u));text-transform:uppercase;color:#0c5ba3;font-weight:600}
+
+  /* page 3 evento */
+  .p3 .title{font-size:calc(2.1 * var(--k) * var(--u))}
+  .p3 .grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(2.2 * var(--kv) * var(--u)) calc(4 * var(--k) * var(--u));margin-top:calc(2.2 * var(--kv) * var(--u))}
+  .p3 .block .kicker{font-size:calc(.9 * var(--k) * var(--u));margin-bottom:calc(.4 * var(--kv) * var(--u))}
+  .p3 .block .val{font-size:calc(1.45 * var(--k) * var(--u));font-weight:600;line-height:1.2}
+  .p3 .block .sub{font-size:calc(1 * var(--k) * var(--u));color:var(--muted);line-height:1.35;margin-top:calc(.4 * var(--kv) * var(--u))}
+  .p3 .content-text{margin-top:calc(2.2 * var(--kv) * var(--u));max-width:68%}
+  .p3 .content-text .kicker{font-size:calc(.9 * var(--k) * var(--u))}
+  .p3 .content-text .val{font-size:calc(1.3 * var(--k) * var(--u));line-height:1.4}
+  .partners{position:absolute;bottom:6%;right:7%;font-size:calc(.95 * var(--k) * var(--u));color:var(--muted);text-align:right;max-width:38%;z-index:5;pointer-events:none}
+
+  /* page 4 proposta */
+  .p4 .title{font-size:calc(1.85 * var(--k) * var(--u))}
+  .p4 .content{padding:4.5% 7% 3.5%}
+  .p4 .cols{display:grid;grid-template-columns:1fr 1fr;gap:calc(1.0 * var(--kv) * var(--u)) calc(5 * var(--k) * var(--u));margin-top:calc(1.0 * var(--kv) * var(--u));height:auto}
+  .p4 .col h3{font-size:calc(.9 * var(--k) * var(--u));color:var(--gold);letter-spacing:calc(2 * var(--kpx) * var(--u));text-transform:uppercase;margin-bottom:calc(.8 * var(--kv) * var(--u));font-weight:600}
+  .p4 .itemrow{display:grid;grid-template-columns:1fr auto auto;gap:calc(.6 * var(--k) * var(--u));padding:calc(.65 * var(--kv) * var(--u)) 0;border-bottom:1px solid var(--line);font-size:calc(1 * var(--k) * var(--u))}
+  .p4 .itemrow .name{color:#1a1a22}
+  .p4 .itemrow .qty{color:var(--muted);text-align:center}
+  .p4 .itemrow .price{color:var(--gold);font-weight:600;text-align:right}
+  .p4 .total{display:flex;justify-content:space-between;margin-top:calc(1.2 * var(--kv) * var(--u));padding-top:calc(.8 * var(--kv) * var(--u));border-top:2px solid var(--gold);font-size:calc(1.2 * var(--k) * var(--u));font-weight:700}
+  .p4 .total .v{color:var(--gold)}
+  .p4 .total.sub{border-top:1px dashed rgba(12,91,163,.35);font-weight:600}
+  .p4 .total.sub .v{color:var(--muted)}
+  .p4 .disc-amt{color:var(--gold-soft);font-weight:700;font-size:calc(1.1 * var(--k) * var(--u));margin-top:calc(.3 * var(--kv) * var(--u))}
+  .p4 .block{margin-bottom:calc(1.0 * var(--kv) * var(--u))}
+  .p4 .block .lbl{font-size:calc(.8 * var(--k) * var(--u));color:var(--gold);letter-spacing:calc(1.5 * var(--kpx) * var(--u));text-transform:uppercase;margin-bottom:calc(.2 * var(--kv) * var(--u));font-weight:600}
+  .p4 .block .txt{font-size:calc(.95 * var(--k) * var(--u));color:#2a2a35;line-height:1.35}
+  .p4 .contact{margin-top:calc(.3 * var(--kv) * var(--u));padding-top:calc(.3 * var(--kv) * var(--u));border-top:1px solid var(--line)}
+  .p4 .contact .name{font-size:calc(1.1 * var(--k) * var(--u));font-weight:700}
+  .p4 .contact .info{font-size:calc(.88 * var(--k) * var(--u));color:var(--muted)}
+
+  .empty{color:var(--muted);font-style:italic}
+
+  /* page 5 condicoes e observacoes */
+  .p5 .content{padding:4% 7% 3%}
+  .p5 .title{font-size:calc(2.1 * var(--k) * var(--u));max-width:62%;margin-bottom:calc(.6 * var(--kv) * var(--u))}
+  .p5 .stack{display:flex;flex-direction:column;gap:calc(.6 * var(--kv) * var(--u));margin-top:calc(.3 * var(--kv) * var(--u))}
+  
+  .p5 .card-horizontal{background:rgba(255,255,255,0.75);backdrop-filter:blur(4px);border:1px solid rgba(12,91,163,0.12);border-radius:6px;padding:calc(.55 * var(--kv) * var(--u)) calc(1.4 * var(--k) * var(--u))}
+  .p5 .card-title{font-size:calc(.95 * var(--k) * var(--u));color:var(--gold);font-family:'Montserrat',sans-serif;font-weight:700;letter-spacing:calc(1.5 * var(--kpx) * var(--u));text-transform:uppercase;margin-bottom:calc(.5 * var(--kv) * var(--u))}
+  
+  .p5 .obs-list{margin:0;padding-left:calc(1.4 * var(--k) * var(--u));font-size:calc(.88 * var(--k) * var(--u));color:#2a2a35;line-height:1.42}
+  .p5 .obs-list li{margin-bottom:calc(.25 * var(--kv) * var(--u))}
+  .p5 .obs-list li:last-child{margin-bottom:0}
+
+  .p5 .cancel-row{display:flex;gap:calc(1.5 * var(--k) * var(--u));margin-top:calc(.4 * var(--kv) * var(--u))}
+  .p5 .cancel-item{flex:1;background:#f5f8fc;border:1px solid rgba(12,91,163,0.14);border-radius:6px;padding:calc(.4 * var(--kv) * var(--u)) calc(1 * var(--k) * var(--u));display:flex;flex-direction:column;justify-content:center}
+  .p5 .cancel-item .c-prazo{font-size:calc(.82 * var(--k) * var(--u));color:#3a3a46;font-weight:500}
+  .p5 .cancel-item .c-taxa{font-size:calc(.95 * var(--k) * var(--u));font-weight:700;color:var(--gold);margin-top:1px}
+
+  .p5 .closing-clean{font-size:calc(.86 * var(--k) * var(--u));color:#4a4a58;line-height:1.4;margin-top:calc(.2 * var(--kv) * var(--u))}
+
+  .p5 .content{padding:3% 7% 5.5%}
+  .p5 .closing-section{margin-top:calc(.4 * var(--kv) * var(--u));padding-top:calc(.5 * var(--kv) * var(--u));border-top:1px solid var(--line)}
+  .p5 .closing-text{font-size:calc(.88 * var(--k) * var(--u));color:#3a3a46;line-height:1.45;max-width:92%}
+  .p5 .sign-doc{margin-top:calc(.7 * var(--kv) * var(--u));display:flex;flex-direction:column;gap:2px}
+  .p5 .sign-doc .att{font-size:calc(.8 * var(--k) * var(--u));color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+  .p5 .sign-doc .co-name{font-size:calc(1.15 * var(--k) * var(--u));font-weight:700;color:#1a1a22;font-family:'Montserrat',sans-serif}
+  .p5 .sign-doc .cnpj{font-size:calc(.9 * var(--k) * var(--u));color:var(--gold);font-weight:600}
+  @media (max-width: 900px){
+    .p5{aspect-ratio:auto !important;min-height:calc(var(--bw) * 0.72) !important;padding-bottom:30px}
+  }
+
+
+  /* ===== PRINT — as 4 páginas no mesmo PDF ===== */
+  @media print{
+    html,body{height:auto !important;overflow:visible !important;background:#fff !important}
+    .app{display:block !important;height:auto !important;overflow:visible !important}
+    .sidebar,.preview-toolbar,.mobile-toggle-btn,#login{display:none !important}
+    .preview-wrap{display:block !important;padding:0 !important;overflow:visible !important;background:#fff !important}
+    .preview-wrap{padding:0 !important;overflow:visible !important;background:#fff !important}
+    .proposal{box-shadow:none !important;max-width:none !important;margin:0 !important}
+    .page{
+      --u:calc(16in / 100) !important;
+      width:16in !important;height:9in !important;aspect-ratio:16/9 !important;
+      overflow:hidden !important;margin:0 !important;
+      break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid;
+    }
+    .page:last-child{break-after:auto !important;page-break-after:auto !important}
+    @page{size:16in 9in;margin:0}
+  }
+
+
+  /* Top download button na barra do logo */
+  .side-logo-band{display:flex;justify-content:space-between;align-items:center;background:#ffffff;padding:10px 20px;margin:-22px -20px 14px}
+  .side-logo{height:38px;display:block}
+  .btn-top-download{
+    background:#0c5ba3;color:#fff;border:none;border-radius:6px;
+    padding:8px 14px;font-family:'Montserrat',sans-serif;font-size:12.5px;font-weight:600;
+    cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s;
+    white-space:nowrap;
+  }
+  .btn-top-download:hover{background:#0a4c88}
+
+  /* Botão Flutuante (FAB) - Oculto no desktop */
+  .mobile-toggle-btn{display:none}
+
+  /* MEDIA QUERY PARA MOBILE / TELAS PEQUENAS (<= 900px) */
+  @media (max-width: 900px) {
+    .app{flex-direction:column;height:100vh;overflow:hidden;position:relative}
+    .sidebar{width:100%;min-width:0;flex:1;height:100%;overflow-y:auto}
+    .preview-wrap{width:100%;flex:1;height:100%;overflow-y:auto;padding:16px 8px 120px}
+    .preview-toolbar{display:none} /* O download já está no topo ou flutuante */
+
+    /* Controle de qual tela aparece no mobile */
+    body:not(.show-preview-mobile) .preview-wrap{display:none !important}
+    body.show-preview-mobile .sidebar{display:none !important}
+
+    /* O Botão Flutuante aparece no mobile */
+    .mobile-toggle-btn{
+      display:inline-flex;position:fixed;bottom:24px;right:20px;z-index:999;
+      align-items:center;justify-content:center;gap:8px;
+      padding:14px 22px;border-radius:50px;
+      font-family:'Montserrat',sans-serif;font-size:14px;font-weight:700;
+      border:none;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.4);
+      transition:transform .15s ease, background .15s ease;
+    }
+    .mobile-toggle-btn:active{transform:scale(0.96)}
+
+    /* No formulário: botão azul convidando a ver a proposta */
+    body:not(.show-preview-mobile) .mobile-toggle-btn{
+      background:#0c5ba3;color:#ffffff;
+    }
+    body:not(.show-preview-mobile) .mobile-toggle-btn .icon-view-form{display:none}
+    body:not(.show-preview-mobile) .mobile-toggle-btn .icon-view-doc{display:inline-flex;align-items:center;gap:8px}
+
+    /* Na proposta: botão escuro convidando a voltar ao formulário */
+    body.show-preview-mobile .mobile-toggle-btn{
+      background:#1a1a22;color:#ffffff;border:1px solid #3a3a46;
+    }
+    body.show-preview-mobile .mobile-toggle-btn .icon-view-doc{display:none}
+    body.show-preview-mobile .mobile-toggle-btn .icon-view-form{display:inline-flex;align-items:center;gap:8px}
+  }
+
+
+  .btn-help{
+    background:#f1f3f7;color:#3a3a46;border:1px solid #d1d5db;border-radius:6px;
+    padding:7px 11px;font-family:'Montserrat',sans-serif;font-size:11.5px;font-weight:600;
+    text-decoration:none;display:inline-flex;align-items:center;gap:5px;transition:all .15s;
+    white-space:nowrap;
+  }
+  .btn-help:hover{background:#e2e8f0;color:#0c5ba3}
+
+  /* MODAL DE INSTRUÇÕES (FUNCIONA EM QUALQUER LUGAR, MESMO DENTRO DE ZIP) */
+  .modal-overlay{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);
+    backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;padding:16px;
+  }
+  .modal-overlay.active{display:flex}
+  .modal-card{
+    background:#ffffff;color:#111827;width:min(860px,100%);max-height:90vh;
+    border-radius:12px;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,0.3);
+    overflow:hidden;animation:modalPop .2s ease;
+  }
+  @keyframes modalPop{from{opacity:0;transform:scale(0.96)}to{opacity:1;transform:scale(1)}}
+  .modal-header{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:16px 24px;border-bottom:1px solid #e5e7eb;background:#f8fafc;
+  }
+  .modal-header h2{font-family:'Montserrat',sans-serif;font-size:17px;color:#0c5ba3;font-weight:700}
+  .modal-close{
+    background:none;border:none;font-size:24px;line-height:1;color:#64748b;cursor:pointer;padding:4px 8px;border-radius:4px;
+  }
+  .modal-close:hover{background:#e2e8f0;color:#0f172a}
+  .modal-body{padding:24px;overflow-y:auto;font-family:'Heebo',sans-serif;font-size:14px;line-height:1.6}
+  .modal-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+  .m-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px}
+  .m-box h4{font-family:'Montserrat',sans-serif;font-size:13.5px;color:#0c5ba3;margin-bottom:4px;font-weight:700}
+  .m-box p{font-size:12.5px;color:#475569;margin:0;line-height:1.45}
+  .m-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}
+  .m-table th{background:#f1f5f9;text-align:left;padding:8px 10px;font-family:'Montserrat',sans-serif;border-bottom:1px solid #e2e8f0}
+  .m-table td{padding:8px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+  .m-table td.tag{font-weight:600;color:#0c5ba3;white-space:nowrap}
+  .m-tip{background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;padding:14px;margin-top:16px}
+  .m-tip h4{color:#166534;font-family:'Montserrat',sans-serif;font-size:13.5px;font-weight:700;margin-bottom:4px}
+  .m-tip p{color:#15803d;font-size:12.5px;margin:0;line-height:1.45}
+  @media (max-width:600px){.modal-grid-2{grid-template-columns:1fr}}
+
+
+  /* ===== TELA DE ACESSO ===== */
+  #login{display:none;position:fixed;inset:0;background:#ffffff;z-index:100;
+    flex-direction:column;align-items:center;justify-content:center;padding:24px}
+  body:not(.authed) #login{display:flex}
+  body:not(.authed) .app{display:none}
+  .login-logo{height:calc(58px + 2vw);max-height:80px;object-fit:contain;margin-bottom:18px}
+  .login-title{font-family:'Montserrat',sans-serif;font-size:21px;font-weight:600;color:#1a1a22;
+    letter-spacing:.2px;margin-bottom:26px}
+  #login_form{width:min(360px,100%);display:flex;flex-direction:column;gap:13px}
+  .login-field label{display:block;font-size:11px;letter-spacing:.8px;text-transform:uppercase;
+    color:#6a6a75;margin-bottom:5px;font-weight:500}
+  .login-field input{width:100%;box-sizing:border-box;background:#f2f3f6;border:1px solid #dcdce2;
+    border-radius:8px;padding:12px 14px;font-size:16px;font-family:'Heebo',sans-serif;outline:none;color:#1a1a22}
+  .login-field input:focus{border-color:#0c5ba3;background:#fff}
+  .login-btn{margin-top:8px;background:#0c5ba3;color:#fff;border:none;border-radius:8px;padding:13px;
+    font-family:'Montserrat',sans-serif;font-size:15px;font-weight:600;cursor:pointer}
+  .login-btn:hover{background:#0a4c88}
+  .login-err{display:none;color:#c0392b;font-size:13px;text-align:center;min-height:16px}
+  .login-err.show{display:block}
+  .side-head-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .link-btn{background:none;border:none;color:var(--muted);font-family:'Heebo',sans-serif;font-size:12px;
+    cursor:pointer;text-decoration:underline;padding:4px}
+  .link-btn:hover{color:#fff}
+
+  /* BOTÃO FLUTUANTE TRAVADO DO WHATSAPP (APÓS LOGIN) */
+  .floating-wa-btn {
+    display: none;
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 99999;
+    background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+    color: #ffffff !important;
+    text-decoration: none;
+    padding: 13px 20px;
+    border-radius: 50px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(37, 211, 102, 0.45), 0 2px 6px rgba(0,0,0,0.15);
+    align-items: center;
+    gap: 10px;
+    transition: all 0.25s ease;
+    cursor: pointer;
+  }
+  .floating-wa-btn:hover {
+    transform: translateY(-3px) scale(1.03);
+    box-shadow: 0 12px 30px rgba(37, 211, 102, 0.6);
+    color: #ffffff !important;
+  }
+  body.authed .floating-wa-btn {
+    display: inline-flex;
+  }
+  @media print {
+    .floating-wa-btn { display: none !important; }
+  }
+  @media (max-width: 600px) {
+    .floating-wa-btn {
+      bottom: 78px; /* acima do botão mobile de alternar formulário/prévia */
+      right: 16px;
+      padding: 11px 16px;
+      font-size: 13px;
+    }
+  }
+
+  /* CRÉDITO DO DESENVOLVEDOR NO FORMULÁRIO (AMARELO NO TEMA ESCURO) */
+  .dev-credit-form {
+    background: rgba(254, 240, 138, 0.08);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    border-radius: 6px;
+    padding: 8px 11px;
+    margin: 6px 0 10px;
+    font-size: 12px;
+    color: #facc15; /* Amarelo vibrante */
+    line-height: 1.45;
+    font-family: 'Heebo', sans-serif;
+  }
+  .dev-credit-form a {
+    color: #fef08a !important;
+    text-decoration: underline;
+    font-weight: 700;
+  }
+  .dev-credit-form a:hover {
+    color: #ffffff !important;
+  }
+
+  /* CRÉDITO DO DESENVOLVEDOR NA TELA DE LOGIN (FONTE PRETA) */
+  .dev-credit-login {
+    margin-top: 22px;
+    font-size: 13px;
+    color: #000000;
+    text-align: center;
+    font-family: 'Heebo', sans-serif;
+    line-height: 1.4;
+  }
+  .dev-credit-login a {
+    color: #000000 !important;
+    text-decoration: underline;
+    font-weight: 700;
+  }
+  .dev-credit-login a:hover {
+    color: #0c5ba3 !important;
+  }
+
+  /* TOPO DA SIDEBAR TRAVADO (STICKY HEADER) */
+  .side-logo-band{
+    position:sticky;top:-22px;z-index:20;
+    background:#ffffff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin:-22px -20px 14px;box-shadow:0 4px 16px rgba(0,0,0,0.25);
+  }
+  .side-logo{height:36px;max-width:130px;object-fit:contain;display:block}
+  .side-top-actions{display:flex;align-items:center;gap:6px}
+  .btn-top-new{
+    background:#16a34a;color:#ffffff !important;border:none;border-radius:6px;
+    padding:7px 12px;font-family:'Montserrat',sans-serif;font-size:11.5px;font-weight:700;
+    cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s;
+    white-space:nowrap;box-shadow:0 2px 6px rgba(22,163,74,0.3);
+  }
+  .btn-top-new:hover{background:#15803d;transform:translateY(-1px)}
+  .btn-top-download{
+    background:#0c5ba3;color:#ffffff !important;border:none;border-radius:6px;
+    padding:7px 11px;font-family:'Montserrat',sans-serif;font-size:11.5px;font-weight:700;
+    cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .15s;
+    white-space:nowrap;box-shadow:0 2px 6px rgba(12,91,163,0.3);
+  }
+  .btn-top-download:hover{background:#0a4c88;transform:translateY(-1px)}
+
+  /* MODAL DE CONFIRMAÇÃO DE DOWNLOAD */
+  .confirm-modal-overlay{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);
+    backdrop-filter:blur(4px);z-index:100000;align-items:center;justify-content:center;padding:16px;
+  }
+  .confirm-modal-overlay.active{display:flex}
+  .confirm-modal-card{
+    background:#ffffff;color:#111827;width:min(440px,95%);border-radius:14px;
+    padding:26px 22px;box-shadow:0 20px 50px rgba(0,0,0,0.4);text-align:center;
+    animation:modalPop .2s ease;
+  }
+  .confirm-modal-icon{
+    width:56px;height:56px;background:#dcfce7;color:#16a34a;border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px;font-size:26px;
+  }
+  .confirm-modal-card h3{
+    font-family:'Montserrat',sans-serif;font-size:18px;font-weight:700;color:#0f172a;margin-bottom:8px;
+  }
+  .confirm-modal-card p{
+    font-size:13.5px;color:#475569;line-height:1.5;margin-bottom:22px;
+  }
+  .confirm-modal-actions{display:flex;gap:10px;justify-content:center}
+  .btn-confirm-yes{
+    background:#0c5ba3;color:#fff;border:none;border-radius:8px;padding:11px 20px;
+    font-family:'Montserrat',sans-serif;font-size:13.5px;font-weight:700;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;flex:1;justify-content:center;
+  }
+  .btn-confirm-yes:hover{background:#0a4c88}
+  .btn-confirm-no{
+    background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;border-radius:8px;padding:11px 18px;
+    font-family:'Montserrat',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;
+    flex:1;justify-content:center;
+  }
+  .btn-confirm-no:hover{background:#e2e8f0;color:#0f172a}
+
+</style>
+</head>
+<body>
+
+<!-- TELA DE ACESSO -->
+<div id="login">
+  <img src="logo.png" alt="VDEMETRIO" class="login-logo" />
+  <div class="login-title">Gerador de Proposta</div>
+  <form id="login_form" autocomplete="on">
+    <div class="login-field">
+      <label for="login_user">Usuário</label>
+      <input id="login_user" autocomplete="username" />
+    </div>
+    <div class="login-field">
+      <label for="login_pass">Senha</label>
+      <input id="login_pass" type="password" autocomplete="current-password" />
+    </div>
+    <button type="submit" class="login-btn">Entrar</button>
+    <div class="login-err" id="login_err">Usuário ou senha incorretos</div>
+  </form>
+</div>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR FORM (tema escuro, fluxo único) -->
+  <aside class="sidebar">
+    <div class="side-logo-band">
+      <img src="logo.png" alt="VDEMETRIO" class="side-logo" />
+      <div class="side-top-actions">
+        <button type="button" class="btn-top-new" id="newProposal" title="Criar nova proposta (limpar campos)">
+          <span>+ Nova Proposta</span>
+        </button>
+        <button type="button" class="btn-top-download" onclick="printProposal()" title="Baixar proposta em PDF">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Baixar PDF</span>
+        </button>
+      </div>
+    </div>
+    <div class="side-head-row">
+      <h1>Gerador de Proposta</h1>
+      <button id="logoutBtn" class="link-btn" type="button">Sair</button>
+    </div>
+    <!-- CLIENTE -->
+    <div class="section-title" style="border-top:none;padding-top:0">Cliente (aparece na capa)</div>
+    <div class="field">
+      <label>Nome da empresa do cliente</label>
+      <input id="e_clientname" placeholder="Ex: Empresa XYZ Ltda" />
+    </div>
+
+    <!-- EVENTO -->
+    <div class="section-title">Evento</div>
+    <div class="field"><label>Nome do evento</label><input id="e_name" placeholder="Ex: Convenção Anual 2026" /></div>
+    <div class="row">
+      <div class="field"><label>Data do evento</label><input id="e_date" placeholder="Ex: 7 de novembro de 2026" /></div>
+      <div class="field"><label>Horário</label><input id="e_time" placeholder="Ex: das 8h às 16h" /></div>
+    </div>
+    <div class="field"><label>Local</label><input id="e_loc" placeholder="Ex: Expo Center Norte, São Paulo/SP" /></div>
+    <div class="row">
+      <div class="field"><label>Público previsto (nº)</label><input id="e_pubnum" placeholder="Ex: cerca de 300" /></div>
+      <div class="field"><label>Descrição do público</label><input id="e_pubdesc" placeholder="Ex: colaboradores e convidados" /></div>
+    </div>
+    <div class="field"><label>Sobre o evento</label><textarea id="e_about" placeholder="Ex: palestras, shows e apresentações com projeção, sonorização e iluminação."></textarea></div>
+    <div class="field"><label>Parceiros confirmados (opcional)</label><input id="e_partners" placeholder="Parceiros confirmados" /></div>
+
+    <!-- ORÇAMENTO -->
+    <div class="section-title">Orçamento — itens que o cliente vai alugar</div>
+    <div id="items"></div>
+    <button class="btn btn-ghost" id="addItem" style="width:100%;margin:4px 0 8px">+ Adicionar item</button>
+
+    <div class="total-box">
+      <label>Valor total</label>
+      <input id="b_total" placeholder="R$ 0,00" />
+    </div>
+    <p class="hint" style="margin:-4px 0 12px">Calculado a partir dos itens; você pode digitar outro valor se necessário.</p>
+
+    <div class="field"><label>Desconto (se houver)</label><input id="b_discount" placeholder="Ex: 10% de desconto à vista — use 10% ou R$ 500" /></div>
+    <div class="field"><label>Prazo para confirmação</label><input id="b_deadline" placeholder="Ex: até 20 de outubro" /></div>
+    <div class="field"><label>Operação — o que está incluso</label><textarea id="b_operation" placeholder="Ex: entrega, instalação e retirada no dia do evento."></textarea></div>
+    <div class="field"><label>Observações (opcional)</label><textarea id="b_notes" placeholder="Observações adicionais..."></textarea></div>
+
+    <div class="section-title">Contato (quem recebe a proposta)</div>
+    <div class="row">
+      <div class="field"><label>Nome do contato</label><input id="e_contactname" placeholder="Ex: Ana Souza (contato no local)" /></div>
+      <div class="field"><label>Telefone / e-mail</label><input id="e_contactphone" placeholder="Ex: (11) 98888-7777" /></div>
+    </div>
+    <p class="hint" style="margin:-4px 0 12px">Pessoa do cliente ou contato no local para quem a proposta será enviada.</p>
+
+    <div class="btn-row">
+      <button class="btn btn-gold" id="generate" style="width:100%;font-size:15px;padding:14px;box-shadow:0 4px 14px rgba(12,91,163,.4)">✨ Gerar e Salvar Proposta</button>
+    </div>
+    <p class="hint">Salva automaticamente no histórico e atualiza a proposta em tempo real.</p>
+
+    <!-- HISTÓRICO / CRM -->
+    <div class="section-title">Histórico de propostas</div>
+    <p class="hint" style="margin:0 0 10px">Salve as propostas para consultar depois e exportar o relatório em CSV.</p>
+    
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="exportCsv">⬇ Relatório CSV</button>
+      <button class="btn btn-ghost" id="exportJson">⬇ Backup JSON</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="importJson">⬆ Importar backup</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
+    </div>
+    <div class="history-list" id="history"></div>
+  
+<!-- MODAL DE CONFIRMAÇÃO DE DOWNLOAD APÓS SALVAR -->
+<div class="confirm-modal-overlay" id="downloadConfirmModal" onclick="if(event.target===this) hideDownloadConfirm()">
+  <div class="confirm-modal-card">
+    <div class="confirm-modal-icon">✓</div>
+    <h3>Proposta Salva com Sucesso!</h3>
+    <p>Os dados foram gravados no seu histórico. Deseja fazer o <b>download do arquivo PDF</b> da proposta agora?</p>
+    <div class="confirm-modal-actions">
+      <button type="button" class="btn-confirm-yes" id="btnConfirmDownloadYes" onclick="confirmDownloadYes()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Sim, Baixar PDF</span>
+      </button>
+      <button type="button" class="btn-confirm-no" id="btnConfirmDownloadNo" onclick="hideDownloadConfirm()">Não, Depois</button>
+    </div>
+  </div>
+</div>
+
+  </aside>
+
+  <!-- PREVIEW -->
+  <main class="preview-wrap">
+    <div class="preview-toolbar">
+      <button class="btn btn-ghost" onclick="printProposal()">Imprimir</button>
+      <button class="btn btn-gold" onclick="printProposal()">⬇ Baixar proposta (PDF)</button>
+    </div>
+    <div class="proposal" id="proposal">
+
+      <!-- PAGE 1 CAPA -->
+      <section class="page" id="pg1">
+        <div class="page-bg photo"></div>
+        <img src="capa-bg.png" alt="" class="cover-bg" />
+        <img src="logo.png" alt="VDEMETRIO" class="cover-logo" />
+        <div class="cover-head">
+          <div class="tagline">SEU EVENTO, NOSSO COMPROMISSO.</div>
+          <div class="title">PROPOSTA DE<br/>PARCERIA</div>
+          <div class="line"></div>
+        </div>
+        <div class="cover-foot">
+          <div class="cover-event" id="p1_event">Nome do evento | data</div>
+          <div class="client-slot" id="p1_client_slot" style="display:none">
+            <div class="client-kicker">Cliente</div>
+            <div class="client-name" id="p1_client_name"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 2 QUEM SOMOS -->
+      <section class="page p2" id="pg2">
+        <div class="page-bg"></div>
+        <img src="quem-somos.jpg" alt="Quem somos" class="cover-bg" />
+      </section>
+
+      <!-- PAGE 3 EVENTO -->
+      <section class="page p3" id="pg3">
+        <div class="page-bg"></div>
+        <img src="hex-bg.png" alt="" class="cover-bg" />
+        <img src="logo.png" alt="VDEMETRIO" class="corner-logo" />
+        <div class="content">
+          <div class="kicker" id="p3_kicker">O EVENTO</div>
+          <div class="title" id="p3_title">Evento</div>
+          <div class="grid">
+            <div class="block">
+              <div class="kicker">Data e local</div>
+              <div class="val" id="p3_date">—</div>
+              <div class="sub" id="p3_time">—</div>
+              <div class="sub" id="p3_loc">—</div>
+            </div>
+            <div class="block">
+              <div class="kicker">Público</div>
+              <div class="val" id="p3_pub">—</div>
+              <div class="sub" id="p3_pubdesc">—</div>
+            </div>
+          </div>
+          <div class="content-text">
+            <div class="kicker">Sobre o evento</div>
+            <div class="val" id="p3_about">—</div>
+          </div>
+        </div>
+        <div class="client-slot p3-slot" id="p3_client_slot" style="display:none">
+          <div class="client-kicker">Cliente</div>
+          <div class="client-name" id="p3_client_name"></div>
+        </div>
+        <div class="partners" id="p3_partners"></div>
+      </section>
+
+      <!-- PAGE 4 PROPOSTA -->
+      <section class="page p4" id="pg4">
+        <div class="page-bg"></div>
+        <img src="hex-bg.png" alt="" class="cover-bg" />
+        <img src="logo.png" alt="VDEMETRIO" class="corner-logo" />
+        <div class="content">
+          <div class="kicker">Proposta de parceria</div>
+          <div class="title">Proposta e próximos passos</div>
+          <div class="cols">
+            <div>
+              <h3>Proposta</h3>
+              <div id="p4_items"></div>
+              <div class="total sub" id="p4_subrow" style="display:none"><span>Subtotal</span><span class="v" id="p4_subtotal">R$ 0,00</span></div>
+              <div class="block" id="p4_discountblock" style="display:none;margin-top:calc(1 * var(--kv) * var(--u))">
+                <div class="lbl">Desconto</div>
+                <div class="txt" id="p4_discount"></div>
+                <div class="disc-amt" id="p4_discamt" style="display:none"></div>
+              </div>
+              <div class="total"><span>Total</span><span class="v" id="p4_total">R$ 0,00</span></div>
+            </div>
+            <div>
+              <h3>Prazo e operação</h3>
+              <div class="block">
+                <div class="lbl">Prazo para confirmação</div>
+                <div class="txt" id="p4_deadline" style="font-size:calc(1.7 * var(--k) * var(--u));font-weight:700;color:var(--gold)">—</div>
+              </div>
+              <div class="block">
+                <div class="lbl">Operação</div>
+                <div class="txt" id="p4_operation">—</div>
+              </div>
+              <div class="block" id="p4_notesblock" style="display:none">
+                <div class="lbl">Observações</div>
+                <div class="txt" id="p4_notes">—</div>
+              </div>
+              <div class="contact">
+                <div class="lbl" style="margin-bottom:calc(.2 * var(--kv) * var(--u))">Contato</div>
+                <div class="name" id="p4_contactname">—</div>
+                <div class="info" id="p4_contactinfo">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 5 CONDIÇÕES E OBSERVAÇÕES (HORIZONTAL) -->
+      <section class="page p5" id="pg5">
+        <div class="page-bg"></div>
+        <img src="hex-bg.png" alt="" class="cover-bg" />
+        <img src="logo.png" alt="VDEMETRIO" class="corner-logo" />
+        <div class="content">
+          <div class="kicker">Termos comerciais</div>
+          <div class="title">Condições e Observações</div>
+          
+          <div class="stack">
+            <!-- 1. SEÇÃO OBSERVAÇÕES GERAIS (LARGURA TOTAL) -->
+            <div class="card-horizontal">
+              <div class="card-title">Observações Gerais</div>
+              <ul class="obs-list">
+                <li>Neste orçamento não estão inclusas <b>ART</b> bem como <b>ECAD</b>.</li>
+                <li>Hospedagem e alimentação da equipe, quando necessário, ficarão por conta da <b>contratante</b>.</li>
+                <li>O orçamento poderá sofrer alterações mediante visita técnica ao local, tendo sido elaborado com base nas informações enviadas via e-mail.</li>
+                <li>A contratada sugere que a contratante empregue um operador técnico para evitar transtornos no evento.</li>
+                <li>A contratada não se responsabilizará pela utilização de quaisquer <i>softwares</i> ou equipamentos eletrônicos terceirizados de propriedade da contratante ou de seus participantes/convidados.</li>
+              </ul>
+            </div>
+
+            <!-- 2. SEÇÃO POLÍTICA DE CANCELAMENTO (HORIZONTAL EM 3 BLOCOS) -->
+            <div class="card-horizontal">
+              <div class="card-title">Política de Cancelamento</div>
+              <div class="cancel-row">
+                <div class="cancel-item">
+                  <div class="c-prazo">Até 10 dias antes do evento</div>
+                  <div class="c-taxa">Sem cobrança</div>
+                </div>
+                <div class="cancel-item">
+                  <div class="c-prazo">De 9 a 3 dias antes do evento</div>
+                  <div class="c-taxa">30% do orçamento</div>
+                </div>
+                <div class="cancel-item">
+                  <div class="c-prazo">Até 2 dias antes do evento</div>
+                  <div class="c-taxa">50% do orçamento</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. ENCERRAMENTO DOCUMENTAL FORMAL (UM ABAIXO DO OUTRO) -->
+            <div class="closing-section">
+              <div class="closing-text">
+                Sem mais e certos da vossa compreensão, colocamo-nos à inteira disposição para quaisquer esclarecimentos. Em caso de aprovação desta, recomendamos a confirmação por escrito com antecedência.
+              </div>
+              <div class="sign-doc">
+                <div class="att">Atenciosamente • Equipe Comercial</div>
+                <div class="co-name">VDEMETRIO LOCAÇÃO E PRODUÇÃO PARA EVENTOS</div>
+                <div class="cnpj">CNPJ 39.954.881/0001-15</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- BOTÃO FLUTUANTE MOBILE (Alternar Formulário / Proposta) -->
+  <button type="button" id="mobileToggleBtn" class="mobile-toggle-btn" aria-label="Alternar visualização">
+    <span class="icon-view-doc">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      Ver Proposta
+    </span>
+    <span class="icon-view-form">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Editar Dados
+    </span>
+  </button>
+</div>
+
+<script>
+// ===== HELPERS =====
+const $ = (s)=>document.querySelector(s);
+const $$ = (s)=>document.querySelectorAll(s);
+function esc(s){return (s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function val(id){const e=$(id); return e? (e.value||'').trim() : '';}
+function money(n){
+  return 'R$ ' + Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function parseNum(s){ return parseFloat(String(s||'0').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'').replace(',','.')) || 0; }
+function parseDiscount(text, gross){
+  if(!text) return 0;
+  const mPct = text.match(/(\d+(?:[.,]\d+)?)\s*%/);
+  if(mPct) return gross * (parseFloat(mPct[1].replace(',','.')) / 100);
+  const mBrl = text.match(/R\$\s*(\d[\d.,]*)/i);
+  if(mBrl) return parseNum(mBrl[1]);
+  const mNum = text.match(/(?:^|\s)(\d+(?:[.,]\d+)?)(?:\s|$)/);
+  if(mNum){
+    const n = parseFloat(mNum[1].replace(',','.'));
+    return n > 100 ? n : gross * (n / 100);
+  }
+  return 0;
+}
+function fmtDate(iso){
+  try{ return new Date(iso).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}); }catch(e){ return iso; }
+}
+function downloadFile(filename, content, mime){
+  const blob = new Blob([content], {type:mime});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+// ===== EMPRESA (dados fixos — não editáveis) =====
+const COMPANY = {
+  name: 'VDEMETRIO Locação e Produção para Eventos',
+  about: 'A VDEMETRIO é uma locadora de equipamentos audiovisuais do estado de São Paulo, com um time de profissionais altamente capacitados e equipamentos sempre atualizados. Entregamos eventos, construímos relações de confiança e geramos negócios de grandes volumes. Da concepção do projeto à execução final, cuidamos do seu evento do início ao fim: projeção, informática, iluminação, sonorização, live stream e estruturas, com orçamentos transparentes, entrega rápida e suporte técnico no local. VDEMETRIO: seu evento, nosso compromisso.',
+  loc: 'São Paulo/SP',
+  contact: 'Vitor Demetrio',
+  phone: '(11) 99163-8102 · www.vdemetrio.com.br'
+};
+
+// ===== STATE =====
+let items = [];
+let totalManual = false;
+let editingId = null;
+
+// ===== ITENS =====
+function addItem(desc='',qty='1',price=''){
+  items.push({desc,qty,price});
+  renderItems();
+}
+function renderItems(){
+  const c = $('#items');
+  c.innerHTML = '';
+  items.forEach((it,i)=>{
+    const div = document.createElement('div');
+    div.className='item';
+    div.innerHTML = `
+      <div class="field"><label>Descrição</label><input data-i="${i}" data-k="desc" value="${esc(it.desc)}" /></div>
+      <div class="row">
+        <div class="field"><label>Qtd</label><input data-i="${i}" data-k="qty" value="${esc(it.qty)}" /></div>
+        <div class="field"><label>Valor unit. (R$)</label><input data-i="${i}" data-k="price" value="${esc(it.price)}" /></div>
+        <div style="display:flex;align-items:end;padding-bottom:14px"><button data-del="${i}" title="remover">×</button></div>
+      </div>`;
+    c.appendChild(div);
+  });
+  c.querySelectorAll('input[data-i]').forEach(inp=>{
+    inp.addEventListener('input', e=>{
+      const i=+e.target.dataset.i, k=e.target.dataset.k;
+      items[i][k]=e.target.value;
+      if(!totalManual) syncTotalFromItems();
+      updatePreview();
+    });
+  });
+  c.querySelectorAll('button[data-del]').forEach(b=>{
+    b.addEventListener('click', e=>{
+      items.splice(+e.target.dataset.del,1);
+      renderItems();
+      if(!totalManual) syncTotalFromItems();
+      updatePreview();
+    });
+  });
+}
+$('#addItem').addEventListener('click',()=>{addItem(); if(!totalManual) syncTotalFromItems(); updatePreview();});
+
+function itemsTotal(){
+  return items.reduce((acc,it)=> acc + parseNum(it.qty||'1')*parseNum(it.price||'0'), 0);
+}
+function syncTotalFromItems(){
+  $('#b_total').value = itemsTotal().toFixed(2);
+}
+$('#b_total').addEventListener('input', ()=>{ totalManual = true; updatePreview(); });
+
+// ===== UPDATE PREVIEW =====
+function updatePreview(){
+  // Capa
+  const eventName = val('#e_name') || 'Nome do evento';
+  const eventDate = val('#e_date') || 'data';
+  $('#p1_event').textContent = eventName + ' | ' + eventDate;
+
+  // Cliente (nome) na capa e na página do evento
+  const clientName = val('#e_clientname');
+  [['#p1_client_slot','#p1_client_name'],['#p3_client_slot','#p3_client_name']].forEach(([slot,nm])=>{
+    if(clientName){ $(nm).textContent = clientName; $(slot).style.display='block'; }
+    else { $(slot).style.display='none'; }
+  });
+
+  // Quem somos (fixo)
+
+  // Evento
+  $('#p3_kicker').textContent = 'O EVENTO';
+  $('#p3_title').textContent = eventName;
+  $('#p3_date').textContent = val('#e_date') || '—';
+  $('#p3_time').textContent = val('#e_time') || '';
+  $('#p3_loc').textContent = val('#e_loc') || '';
+  $('#p3_pub').textContent = val('#e_pubnum') || '—';
+  $('#p3_pubdesc').textContent = val('#e_pubdesc') || '';
+  $('#p3_about').textContent = val('#e_about') || '—';
+  $('#p3_partners').textContent = val('#e_partners') ? 'Parceiros confirmados: ' + val('#e_partners') : '';
+
+  // Proposta
+  const itemsHtml = items.map(it=>{
+    const q = parseNum(it.qty||'1');
+    const p = parseNum(it.price||'0');
+    return `<div class="itemrow"><span class="name">${esc(it.desc||'Item')}</span><span class="qty">${esc(it.qty||'1')}x</span><span class="price">${money(q*p)}</span></div>`;
+  }).join('') || '<div class="empty">Nenhum item adicionado.</div>';
+  $('#p4_items').innerHTML = itemsHtml;
+  const gross = totalManual ? parseNum($('#b_total').value) : itemsTotal();
+  const discText = val('#b_discount');
+  const discAmt = Math.min(gross, parseDiscount(discText, gross));
+  const isZeroish = discText === '' || /^\s*R?\$?\s*0+([.,]0+)?\s*%?\s*$/i.test(discText);
+  if(!isZeroish && discAmt > 0){
+    $('#p4_subrow').style.display = '';
+    $('#p4_subtotal').textContent = money(gross);
+    $('#p4_discountblock').style.display = '';
+    $('#p4_discount').textContent = discText;
+    $('#p4_discamt').style.display = '';
+    $('#p4_discamt').textContent = '− ' + money(discAmt);
+    $('#p4_total').textContent = money(Math.max(0, gross - discAmt));
+  } else if(!isZeroish){
+    $('#p4_subrow').style.display = 'none';
+    $('#p4_discountblock').style.display = '';
+    $('#p4_discount').textContent = discText;
+    $('#p4_discamt').style.display = 'none';
+    $('#p4_total').textContent = money(gross);
+  } else {
+    $('#p4_subrow').style.display = 'none';
+    $('#p4_discountblock').style.display = 'none';
+    $('#p4_total').textContent = money(gross);
+  }
+  $('#p4_deadline').textContent = val('#b_deadline') || '—';
+  $('#p4_operation').textContent = val('#b_operation') || '—';
+  const notes = val('#b_notes');
+  if(notes){ $('#p4_notesblock').style.display='block'; $('#p4_notes').textContent=notes; }
+  else { $('#p4_notesblock').style.display='none'; }
+  $('#p4_contactname').textContent = val('#e_contactname') || '—';
+  $('#p4_contactinfo').textContent = val('#e_contactphone') || '—';
+}
+
+// live update on any input
+document.addEventListener('input', e=>{
+  if(e.target.matches('input,textarea')) updatePreview();
+});
+
+// ===== AÇÕES =====
+function doSaveProposal(silent=false){
+  const rec = currentRecord();
+  if(!rec.clientName && !rec.eventName){
+    if(!silent) alert('Preencha ao menos o nome do cliente ou do evento.');
+    return false;
+  }
+  const list = loadHistory();
+  if(editingId){
+    const idx = list.findIndex(p=>p.id===editingId);
+    if(idx>=0){
+      list[idx] = Object.assign({}, list[idx], rec, {updatedAt:new Date().toISOString()});
+      saveHistory(list);
+      renderHistory();
+      cloudSaveRecord(list[idx]);
+      return true;
+    }
+  }
+  const now = new Date().toISOString();
+  const full = Object.assign({id:'p'+Date.now(), createdAt:now, updatedAt:now}, rec);
+  list.unshift(full);
+  saveHistory(list);
+  editingId = full.id;
+  renderHistory();
+  cloudSaveRecord(full);
+  return true;
+}
+
+$('#generate').addEventListener('click', ()=>{
+  updatePreview();
+  const saved = doSaveProposal(false);
+  if(saved){
+    const btn = $('#generate');
+    const orig = btn.innerHTML;
+    btn.innerHTML = '✓ Proposta Salva no Histórico!';
+    btn.style.background = '#85b53a';
+    setTimeout(()=>{ btn.innerHTML = orig; btn.style.background = ''; }, 2200);
+    
+    if(window.innerWidth <= 900){
+      document.body.classList.add('show-preview-mobile');
+      updateScale();
+      const pw = document.querySelector('.preview-wrap');
+      if(pw) pw.scrollTop = 0;
+    } else {
+      const pw = document.querySelector('.preview-wrap');
+      if(pw) pw.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    // Exibe modal de confirmação de download do PDF
+    showDownloadConfirm();
+  }
+});
+
+
+function showDownloadConfirm(){
+  const m = document.getElementById('downloadConfirmModal');
+  if(m) m.classList.add('active');
+}
+function hideDownloadConfirm(){
+  const m = document.getElementById('downloadConfirmModal');
+  if(m) m.classList.remove('active');
+}
+function confirmDownloadYes(){
+  hideDownloadConfirm();
+  printProposal();
+}
+window.showDownloadConfirm = showDownloadConfirm;
+window.hideDownloadConfirm = hideDownloadConfirm;
+window.confirmDownloadYes = confirmDownloadYes;
+
+window.addEventListener('keydown', (e) => {
+  if(e.key === 'Escape'){
+    hideDownloadConfirm();
+    if(typeof closeHelpModal === 'function') closeHelpModal();
+  }
+});
+
+function printProposal(){
+  // No mobile, garante que a prévia está ativa antes de imprimir
+  if(!document.body.classList.contains('show-preview-mobile')){
+    document.body.classList.add('show-preview-mobile');
+    updateScale();
+  }
+  const origTitle = document.title;
+  const cliente = (val('#e_clientname') || '').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
+  document.title = ('Proposta ' + (cliente ? cliente + ' ' : '') + '- VDEMETRIO').replace(/\s+/g, ' ').trim();
+  const restore = () => { document.title = origTitle; window.removeEventListener('afterprint', restore); };
+  window.addEventListener('afterprint', restore);
+  setTimeout(restore, 3000);
+  window.print();
+}
+const pBtn = $('#printBtn'); if(pBtn) pBtn.addEventListener('click', printProposal);
+
+// ===== HISTÓRICO / MINI CRM =====
+const HIST_KEY = 'vdemetrio_historico';
+const STATUSES = ['Rascunho','Enviada','Aprovada','Não fechada'];
+
+// ===== CONFIGURAÇÃO SUPABASE (SINCRONIZAÇÃO EM NUVEM MULTI-DEVICE) =====
+const SUPABASE_URL = 'https://mjgbunduqywfypxpxlaw.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1qZ2J1bmR1cXl3ZnlweHB4bGF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNzUxNDQsImV4cCI6MjEwNzc1MTE0NH0.jbKY1HLQnIAuJeK2HuZekJo27Ddfo0JQv7oV0kHkB2k';
+const EMPRESA_ID = 'vdemetrio';
+
+function loadHistory(){
+  try{ return JSON.parse(localStorage.getItem(HIST_KEY)) || []; }catch(e){ return []; }
+}
+function saveHistory(list){
+  localStorage.setItem(HIST_KEY, JSON.stringify(list));
+}
+
+// Sincroniza com a nuvem automaticamente ao abrir ou atualizar
+async function cloudSyncDown(){
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/propostas?empresa_id=eq.${EMPRESA_ID}&select=*&order=updated_at.desc`, {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+    });
+    if(!res.ok) return;
+    const rows = await res.json();
+    if(Array.isArray(rows) && rows.length > 0){
+      const cloudList = rows.map(r => Object.assign({ id: r.id, createdAt: r.created_at, updatedAt: r.updated_at }, r.dados));
+      saveHistory(cloudList);
+      renderHistory();
+    }
+  } catch(err){ console.warn('Sync cloud offline:', err); }
+}
+
+async function cloudSaveRecord(fullRecord){
+  try {
+    const body = {
+      id: fullRecord.id,
+      empresa_id: EMPRESA_ID,
+      updated_at: new Date().toISOString(),
+      dados: fullRecord
+    };
+    await fetch(`${SUPABASE_URL}/rest/v1/propostas`, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify(body)
+    });
+  } catch(err){ console.warn('Erro ao salvar na nuvem:', err); }
+}
+
+async function cloudDeleteRecord(id){
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/propostas?id=eq.${id}&empresa_id=eq.${EMPRESA_ID}`, {
+      method: 'DELETE',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+    });
+  } catch(err){ console.warn('Erro ao excluir na nuvem:', err); }
+}
+
+function currentRecord(){
+  return {
+    status: 'Rascunho',
+    clientName: val('#e_clientname'),
+    eventName: val('#e_name'), eventDate: val('#e_date'), eventTime: val('#e_time'),
+    eventLoc: val('#e_loc'), pubNum: val('#e_pubnum'), pubDesc: val('#e_pubdesc'),
+    eventAbout: val('#e_about'), partners: val('#e_partners'),
+    items: items.map(it=>({desc:it.desc, qty:it.qty, price:it.price})),
+    total: totalManual ? parseNum($('#b_total').value) : itemsTotal(),
+    discount: val('#b_discount'), deadline: val('#b_deadline'),
+    operation: val('#b_operation'), notes: val('#b_notes'),
+    contactName: val('#e_contactname'), contactPhone: val('#e_contactphone')
+  };
+}
+
+// saveProposal unificado no botão #generate acima
+
+$('#newProposal').addEventListener('click', ()=>{
+  ['#e_clientname','#e_name','#e_date','#e_time','#e_loc','#e_pubnum','#e_pubdesc','#e_about','#e_partners',
+   '#b_total','#b_discount','#b_deadline','#b_operation','#b_notes','#e_contactname','#e_contactphone'].forEach(sel=>{ const e=$(sel); if(e) e.value=''; });
+  items = []; totalManual = false; editingId = null;
+  renderItems(); syncTotalFromItems(); updatePreview();
+  document.querySelector('.sidebar').scrollTo({top:0,behavior:'smooth'});
+});
+
+function loadProposal(id){
+  const rec = loadHistory().find(p=>p.id===id);
+  if(!rec) return;
+  editingId = id;
+  $('#e_clientname').value = rec.clientName||'';
+  $('#e_name').value = rec.eventName||'';
+  $('#e_date').value = rec.eventDate||'';
+  $('#e_time').value = rec.eventTime||'';
+  $('#e_loc').value = rec.eventLoc||'';
+  $('#e_pubnum').value = rec.pubNum||'';
+  $('#e_pubdesc').value = rec.pubDesc||'';
+  $('#e_about').value = rec.eventAbout||'';
+  $('#e_partners').value = rec.partners||'';
+  items = Array.isArray(rec.items) ? rec.items.map(it=>({desc:it.desc||'',qty:it.qty||'1',price:it.price||''})) : [];
+  totalManual = true;
+  $('#b_total').value = Number(rec.total||0).toFixed(2);
+  $('#b_discount').value = rec.discount||'';
+  $('#b_deadline').value = rec.deadline||'';
+  $('#b_operation').value = rec.operation||'';
+  $('#b_notes').value = rec.notes||'';
+  $('#e_contactname').value = rec.contactName||'';
+  $('#e_contactphone').value = rec.contactPhone||'';
+  renderItems(); updatePreview();
+  document.querySelector('.sidebar').scrollTo({top:0,behavior:'smooth'});
+}
+
+function deleteProposal(id){
+  if(!confirm('Excluir esta proposta do histórico?')) return;
+  saveHistory(loadHistory().filter(p=>p.id!==id));
+  if(editingId===id) editingId=null;
+  renderHistory();
+  cloudDeleteRecord(id);
+}
+
+function setStatus(id, status){
+  const list = loadHistory();
+  const rec = list.find(p=>p.id===id);
+  if(rec){ rec.status = status; rec.updatedAt = new Date().toISOString(); saveHistory(list); }
+}
+
+function renderHistory(){
+  const c = $('#history');
+  const list = loadHistory();
+  if(!list.length){
+    c.innerHTML = '<div class="hist-empty">Nenhuma proposta salva ainda.</div>';
+    return;
+  }
+  c.innerHTML = list.map(p=>`
+    <div class="hist-item">
+      <div class="hist-top">
+        <div class="hist-client">${esc(p.clientName||'(sem cliente)')}</div>
+        <div class="hist-total">${money(p.total)}</div>
+      </div>
+      <div class="hist-sub">${esc(p.eventName||'—')}${p.eventDate? ' · '+esc(p.eventDate):''}<br/>Salva em ${fmtDate(p.createdAt)}</div>
+      <div class="hist-actions">
+        <select data-status="${p.id}">
+          ${STATUSES.map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}
+        </select>
+        <button data-load="${p.id}">Carregar</button>
+        <button class="del" data-del="${p.id}">Excluir</button>
+      </div>
+    </div>`).join('');
+
+  c.querySelectorAll('button[data-load]').forEach(b=> b.addEventListener('click',()=> loadProposal(b.dataset.load)));
+  c.querySelectorAll('button[data-del]').forEach(b=> b.addEventListener('click',()=> deleteProposal(b.dataset.del)));
+  c.querySelectorAll('select[data-status]').forEach(s=> s.addEventListener('change',()=> setStatus(s.dataset.status, s.value)));
+}
+
+// ===== CSV / BACKUP =====
+function csvCell(s){ return '"' + String(s==null?'':s).replace(/"/g,'""') + '"'; }
+
+$('#exportCsv').addEventListener('click', ()=>{
+  const list = loadHistory();
+  if(!list.length){ alert('Nenhuma proposta salva para exportar.'); return; }
+  const head = ['Salva em','Atualizada em','Status','Cliente','Evento','Data do evento','Horário','Local',
+    'Público previsto','Descrição do público','Sobre o evento','Parceiros','Itens','Total (R$)',
+    'Desconto','Prazo para confirmação','Operação','Observações','Contato (nome)','Contato (telefone/e-mail)'];
+  const rows = list.map(p=>[
+    fmtDate(p.createdAt), fmtDate(p.updatedAt), p.status||'Rascunho', p.clientName||'', p.eventName||'',
+    p.eventDate||'', p.eventTime||'', p.eventLoc||'', p.pubNum||'', p.pubDesc||'', p.eventAbout||'',
+    p.partners||'',
+    (p.items||[]).map(it=>`${it.qty}x ${it.desc} (${money(parseNum(it.qty||'1')*parseNum(it.price||'0'))})`).join(' | '),
+    Number(p.total||0).toFixed(2).replace('.',','),
+    p.discount||'', p.deadline||'', p.operation||'', p.notes||'', p.contactName||'', p.contactPhone||''
+  ]);
+  const csv = '\ufeff' + [head, ...rows].map(r=> r.map(csvCell).join(';')).join('\r\n');
+  const d = new Date();
+  const stamp = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  downloadFile(`propostas-vdemetrio-${stamp}.csv`, csv, 'text/csv;charset=utf-8;');
+});
+
+$('#exportJson').addEventListener('click', ()=>{
+  const list = loadHistory();
+  if(!list.length){ alert('Nenhuma proposta salva para exportar.'); return; }
+  downloadFile('backup-propostas-vdemetrio.json', JSON.stringify(list, null, 2), 'application/json');
+});
+
+$('#importJson').addEventListener('click', ()=> $('#importFile').click());
+$('#importFile').addEventListener('change', e=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = ev=>{
+    try{
+      const incoming = JSON.parse(ev.target.result);
+      if(!Array.isArray(incoming)) throw new Error('formato');
+      const list = loadHistory();
+      const ids = new Set(list.map(p=>p.id));
+      incoming.forEach(p=>{ if(p && p.id && !ids.has(p.id)) list.push(p); });
+      saveHistory(list);
+      renderHistory();
+      alert(`Backup importado: ${incoming.length} registro(s).`);
+    }catch(err){
+      alert('Arquivo inválido. Selecione um backup JSON gerado por este gerador.');
+    }
+    e.target.value = '';
+  };
+  r.readAsText(f);
+});
+
+// ===== RASCUNHO AUTOMÁTICO (rascunho em edição) =====
+function saveDraft(){
+  const data = {
+    e_clientname:val('#e_clientname'),
+    e_name:val('#e_name'),e_date:val('#e_date'),e_time:val('#e_time'),e_loc:val('#e_loc'),
+    e_pubnum:val('#e_pubnum'),e_pubdesc:val('#e_pubdesc'),e_about:val('#e_about'),
+    e_partners:val('#e_partners'),
+    items, b_total:val('#b_total'), totalManual,
+    b_discount:val('#b_discount'), b_deadline:val('#b_deadline'),
+    b_operation:val('#b_operation'), b_notes:val('#b_notes'), editingId,
+    e_contactname:val('#e_contactname'), e_contactphone:val('#e_contactphone')
+  };
+  localStorage.setItem('proposalDraft', JSON.stringify(data));
+}
+function loadDraft(){
+  const raw = localStorage.getItem('proposalDraft');
+  if(!raw) return;
+  try{
+    const d=JSON.parse(raw);
+    ['#e_clientname','#e_name','#e_date','#e_time','#e_loc','#e_pubnum','#e_pubdesc','#e_about','#e_partners',
+     '#b_total','#b_discount','#b_deadline','#b_operation','#b_notes','#e_contactname','#e_contactphone']
+    .forEach(sel=>{ const k=sel.replace('#',''); if(d[k]!==undefined) $(sel).value=d[k]; });
+    if(Array.isArray(d.items)){ items=d.items; renderItems(); }
+    if(d.totalManual){ totalManual=true; }
+    if(d.editingId){ editingId=d.editingId; }
+  }catch(e){}
+}
+loadDraft();
+setInterval(saveDraft, 2000);
+
+// ===== ESCALA WYSIWYG (preview === PDF) =====
+function updateScale(){
+  const p = document.querySelector('.proposal');
+  const box = (p && p.getBoundingClientRect().width > 0 ? p.getBoundingClientRect().width : (window.innerWidth <= 900 ? window.innerWidth - 16 : 1100));
+  const root = document.documentElement;
+  root.style.setProperty('--bw', box.toFixed(2)+'px');
+  // Proporções constantes calibradas para manter harmonia visual absoluta idêntica ao Desktop em qualquer tela:
+  root.style.setProperty('--k', '1.70');
+  root.style.setProperty('--kv', '1.02');
+  root.style.setProperty('--kpx', '0.091');
+  root.style.setProperty('--u', (box / 100).toFixed(4)+'px');
+}
+window.addEventListener('resize', updateScale);
+
+// ===== ACESSO (troque usuário/senha aqui) =====
+// para criar a senha de um novo usuário, abra o console do navegador (F12) e digite:
+//   hashPw('senhaDoUsuario')   -> copie o código gerado para o campo hash abaixo
+function hashPw(s){
+  let h = 0x811c9dc5;
+  const t = 'vde-2026:' + s;
+  for(let i=0;i<t.length;i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return ('0000000' + h.toString(16)).slice(-8);
+}
+const USERS = [
+  { user:'admin', hash:'76ed6822' },
+];
+function isAuthed(){ return localStorage.getItem('vdemetrio_auth') === '1'; }
+function applyAuth(){
+  const ok = isAuthed();
+  document.body.classList.toggle('authed', ok);
+  if(ok){ updateScale(); }
+  else { setTimeout(()=>{ const u=$('#login_user'); if(u) u.focus(); }, 0); }
+}
+$('#login_form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const u = ($('#login_user').value || '').trim().toLowerCase();
+  const h = hashPw($('#login_pass').value || '');
+  const ok = USERS.some(x => x.user.toLowerCase() === u && x.hash === h);
+  if(ok){
+    localStorage.setItem('vdemetrio_auth','1');
+    $('#login_pass').value = '';
+    $('#login_err').classList.remove('show');
+    applyAuth();
+  } else {
+    $('#login_err').classList.add('show');
+    $('#login_pass').select();
+  }
+});
+$('#logoutBtn').addEventListener('click', ()=>{
+  localStorage.removeItem('vdemetrio_auth');
+  applyAuth();
+});
+
+
+// ===== TOGGLE MOBILE (Formulário <-> Prévia) =====
+const mobileToggle = document.getElementById('mobileToggleBtn');
+if(mobileToggle){
+  mobileToggle.addEventListener('click', () => {
+    document.body.classList.toggle('show-preview-mobile');
+    updateScale();
+    if(document.body.classList.contains('show-preview-mobile')){
+      window.scrollTo(0, 0);
+      const pw = document.querySelector('.preview-wrap');
+      if(pw) pw.scrollTop = 0;
+    }
+  });
+}
+
+
+// ===== MODAL DE INSTRUÇÕES (Global & Robusto) =====
+function openHelpModal(){
+  const m = document.getElementById('helpModal');
+  if(m) m.classList.add('active');
+}
+function closeHelpModal(){
+  const m = document.getElementById('helpModal');
+  if(m) m.classList.remove('active');
+}
+window.openHelpModal = openHelpModal;
+window.closeHelpModal = closeHelpModal;
+
+const btnHelp = document.getElementById('btnHelp');
+const helpModal = document.getElementById('helpModal');
+const closeHelp = document.getElementById('closeHelpModal');
+
+if(btnHelp){
+  btnHelp.onclick = (e) => { e.preventDefault(); openHelpModal(); };
+}
+if(closeHelp){
+  closeHelp.onclick = (e) => { e.preventDefault(); closeHelpModal(); };
+}
+if(helpModal){
+  helpModal.onclick = (e) => { if(e.target === helpModal) closeHelpModal(); };
+}
+
+// ===== INIT =====
+applyAuth();
+updateScale();
+renderItems();
+if(!totalManual) syncTotalFromItems();
+updatePreview();
+renderHistory();
+
+// ===== SYNC AUTOMÁTICO DO PREVIEW AO DIGITAR NO DESKTOP =====
+(function initAutoScrollSync(){
+  const FIELD_PAGE_MAP = {
+    // Capa (Página 1)
+    'e_clientname': 'pg1',
+    
+    // O Evento (Página 3)
+    'e_name': 'pg3',
+    'e_date': 'pg3',
+    'e_time': 'pg3',
+    'e_loc': 'pg3',
+    'e_pubnum': 'pg3',
+    'e_pubdesc': 'pg3',
+    'e_about': 'pg3',
+    'e_partners': 'pg3',
+    
+    // Proposta Comercial / Itens (Página 4)
+    'b_total': 'pg4',
+    'b_discount': 'pg4',
+    'b_deadline': 'pg4',
+    'b_operation': 'pg4',
+    'e_contactname': 'pg4',
+    'e_contactphone': 'pg4',
+    
+    // Observações Gerais e Termos (Página 5)
+    'b_notes': 'pg5'
+  };
+
+  let scrollTimeout = null;
+  let lastTargetPage = null;
+
+  function scrollToTarget(pageId){
+    // Executa apenas em telas desktop / amplas onde a sidebar e o preview ficam lado a lado
+    if(window.innerWidth <= 900) return;
+    
+    const pw = document.querySelector('.preview-wrap');
+    const targetEl = document.getElementById(pageId);
+    if(!pw || !targetEl) return;
+
+    if(lastTargetPage === pageId) return; // Evita rolagem repetitiva desnecessária se já está na página
+    lastTargetPage = pageId;
+
+    clearTimeout(scrollTimeout);
+    scrollTimeout = setTimeout(() => {
+      const pwRect = pw.getBoundingClientRect();
+      const elRect = targetEl.getBoundingClientRect();
+      const offsetTop = elRect.top - pwRect.top + pw.scrollTop - 20;
+
+      pw.scrollTo({
+        top: Math.max(0, offsetTop),
+        behavior: 'smooth'
+      });
+    }, 120);
+  }
+
+  // Ouvinte dinâmico para foco e digitação nos campos do formulário
+  document.addEventListener('focusin', (e) => {
+    const id = e.target.id;
+    if(FIELD_PAGE_MAP[id]){
+      scrollToTarget(FIELD_PAGE_MAP[id]);
+    } else if(e.target.closest('#items') || e.target.id === 'addItem'){
+      scrollToTarget('pg4');
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    const id = e.target.id;
+    if(FIELD_PAGE_MAP[id]){
+      scrollToTarget(FIELD_PAGE_MAP[id]);
+    } else if(e.target.closest('#items')){
+      scrollToTarget('pg4');
+    }
+  });
+})();
+
+cloudSyncDown();
+</script>
+
+
+
+</body>
+</html>

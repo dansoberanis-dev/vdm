@@ -6,3 +6,6 @@
 /contato        /#contato     301
 /contato/*      /#contato     301
 /index.html     /             301
+
+# Ferramenta interna (fora do menu, do sitemap e de qualquer link público).
+/gerador/index.html   /gerador/   301
