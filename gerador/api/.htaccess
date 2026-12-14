@@ -1,0 +1,5 @@
+# A API só responde por HTTPS em produção e nunca é indexada.
+Header always set X-Robots-Tag "noindex, nofollow"
+<FilesMatch "^(config|lib)\.php$">
+  Require all denied
+</FilesMatch>

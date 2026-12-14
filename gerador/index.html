@@ -882,6 +882,74 @@ const COMPANY = {
   phone: '(11) 99163-8102 · www.vdemetrio.com.br'
 };
 
+
+// ===== HISTÓRICO NO SERVIDOR (API PHP em /gerador/api) =====
+// Junto com o localStorage, o histórico passa a viver no servidor: fica igual em qualquer
+// computador ou celular. Se a API não existir (site aberto direto do arquivo, ou hospedagem
+// sem PHP), o gerador continua funcionando só com o navegador, como antes.
+const API = new URL('api/', document.baseURI).href.replace(/\/$/, '') + '/';
+let apiAtiva = false;
+let apiLogado = false;
+
+async function api(rota, opcoes){
+  opcoes = opcoes || {};
+  const r = await fetch(API + rota, Object.assign({ credentials: 'same-origin' }, opcoes));
+  const txt = await r.text();
+  let dados = null;
+  try { dados = JSON.parse(txt); } catch(e) { dados = null; }
+  if (!dados || typeof dados !== 'object') throw new Error('resposta invalida da API');
+  if (r.status === 401) { apiLogado = false; const e = new Error('nao autenticado'); e.codigo = 401; throw e; }
+  if (!r.ok || dados.ok === false) throw new Error(dados.erro || ('erro ' + r.status));
+  return dados;
+}
+
+async function apiLogin(usuario, senha){
+  try {
+    await api('login.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ usuario: usuario, senha: senha }) });
+    apiLogado = true; apiAtiva = true;
+    await apiSincronizar();
+    return true;
+  } catch(err){ return false; }
+}
+
+async function apiLogout(){
+  try { await api('logout.php', { method: 'POST' }); } catch(e) {}
+  apiLogado = false;
+}
+
+async function apiSincronizar(){
+  if (!apiLogado) return;
+  try {
+    const dados = await api('propostas.php');
+    if (Array.isArray(dados.propostas)) {
+      saveHistory(dados.propostas);
+      renderHistory();
+      apiAtiva = true;
+    }
+  } catch(err){ console.warn('Histórico local:', err.message); }
+}
+
+function apiSalvar(registro){
+  if (!apiLogado) return;
+  api('propostas.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(registro) })
+    .catch(err => console.warn('Nao salvou no servidor:', err.message));
+}
+
+function apiExcluir(id){
+  if (!apiLogado) return;
+  api('propostas.php?id=' + encodeURIComponent(id), { method: 'DELETE' })
+    .catch(err => console.warn('Nao excluiu no servidor:', err.message));
+}
+
+// Sondagem inicial: só liga a API quando o servidor responde.
+(async function(){
+  try {
+    const s = await api('sessao.php');
+    apiAtiva = true;
+    if (s.autenticado) { apiLogado = true; await apiSincronizar(); }
+  } catch(err){ /* sem PHP: segue local */ }
+})();
+
 // ===== STATE =====
 let items = [];
 let totalManual = false;
@@ -1020,6 +1088,7 @@ function doSaveProposal(silent=false){
       saveHistory(list);
       renderHistory();
       cloudSaveRecord(list[idx]);
+      apiSalvar(list[idx]);
       return true;
     }
   }
@@ -1030,6 +1099,7 @@ function doSaveProposal(silent=false){
   editingId = full.id;
   renderHistory();
   cloudSaveRecord(full);
+  apiSalvar(full);
   return true;
 }
 
@@ -1217,12 +1287,13 @@ function deleteProposal(id){
   if(editingId===id) editingId=null;
   renderHistory();
   cloudDeleteRecord(id);
+  apiExcluir(id);
 }
 
 function setStatus(id, status){
   const list = loadHistory();
   const rec = list.find(p=>p.id===id);
-  if(rec){ rec.status = status; rec.updatedAt = new Date().toISOString(); saveHistory(list); }
+  if(rec){ rec.status = status; rec.updatedAt = new Date().toISOString(); saveHistory(list); apiSalvar(rec); }
 }
 
 function renderHistory(){
@@ -1296,6 +1367,7 @@ $('#importFile').addEventListener('change', e=>{
       incoming.forEach(p=>{ if(p && p.id && !ids.has(p.id)) list.push(p); });
       saveHistory(list);
       renderHistory();
+      incoming.forEach(p=>{ if(p && p.id) apiSalvar(p); });
       alert(`Backup importado: ${incoming.length} registro(s).`);
     }catch(err){
       alert('Arquivo inválido. Selecione um backup JSON gerado por este gerador.');
@@ -1371,13 +1443,15 @@ function applyAuth(){
 $('#login_form').addEventListener('submit', e=>{
   e.preventDefault();
   const u = ($('#login_user').value || '').trim().toLowerCase();
-  const h = hashPw($('#login_pass').value || '');
+  const senhaDigitada = $('#login_pass').value || '';
+  const h = hashPw(senhaDigitada);
   const ok = USERS.some(x => x.user.toLowerCase() === u && x.hash === h);
   if(ok){
     localStorage.setItem('vdemetrio_auth','1');
     $('#login_pass').value = '';
     $('#login_err').classList.remove('show');
     applyAuth();
+    apiLogin(u, $('#login_pass').value || senhaDigitada);
   } else {
     $('#login_err').classList.add('show');
     $('#login_pass').select();
@@ -1385,6 +1459,7 @@ $('#login_form').addEventListener('submit', e=>{
 });
 $('#logoutBtn').addEventListener('click', ()=>{
   localStorage.removeItem('vdemetrio_auth');
+  apiLogout();
   applyAuth();
 });
 
