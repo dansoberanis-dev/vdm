@@ -32,46 +32,41 @@
   "redirects": [
     {
       "source": "/gerador/api/:path*",
-      "destination": "/__bloqueado__",
+      "destination": "/",
       "permanent": false
     },
     {
       "source": "/gerador/dados/:path*",
-      "destination": "/__bloqueado__",
+      "destination": "/",
       "permanent": false
     },
     {
       "source": "/gerador/README.md",
-      "destination": "/__bloqueado__",
+      "destination": "/",
       "permanent": false
     },
     {
       "source": "/gerador/:arq(.+)\\.php",
-      "destination": "/__bloqueado__",
+      "destination": "/",
       "permanent": false
     },
     {
       "source": "/:arq(.+)\\.php",
-      "destination": "/__bloqueado__",
+      "destination": "/",
       "permanent": false
     },
     {
       "source": "/:arq(.+)\\.md",
-      "destination": "/__bloqueado__",
+      "destination": "/",
       "permanent": false
     },
     {
       "source": "/:arq(.+)\\.htaccess",
-      "destination": "/__bloqueado__",
+      "destination": "/",
       "permanent": false
     },
     {
       "source": "/.htaccess",
-      "destination": "/__bloqueado__",
-      "permanent": false
-    },
-    {
-      "source": "/__bloqueado__",
       "destination": "/",
       "permanent": false
     },
