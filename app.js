@@ -83,8 +83,18 @@
     heroSection.style.setProperty('--hero-media-top', `${mediaTop}px`);
     heroSection.style.setProperty('--hero-media-height', `${mediaHeight}px`);
     heroSection.style.setProperty('--hero-media-width', `${mediaWidth}px`);
-    heroSection.style.setProperty('--hero-fade-w', `${Math.round(Math.min(132, Math.max(84, availableWidth * 0.18)))}px`);
-    heroSection.style.setProperty('--hero-media-shift', '20px');
+    const fadeW = Math.round(Math.min(132, Math.max(84, availableWidth * 0.18)));
+    heroSection.style.setProperty('--hero-fade-w', `${fadeW}px`);
+    /* Recua a foto para longe da borda (até 56px), mas só o quanto couber sem passar por baixo do parágrafo. */
+    const leadEl = $('.hero-lead');
+    let leadRight = copyRightEdge;
+    if (leadEl) {
+      const rg = document.createRange();
+      rg.selectNodeContents(leadEl);
+      leadRight = Math.max(copyRightEdge, ...Array.from(rg.getClientRects()).map((r) => r.right));
+    }
+    const roomShift = Math.floor(sectionBox.right - mediaWidth - fadeW - (leadRight + 24));
+    heroSection.style.setProperty('--hero-media-shift', `${Math.max(20, Math.min(56, roomShift))}px`);
   };
   sizeHeroMedia();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeHeroMedia);
