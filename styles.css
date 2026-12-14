@@ -98,6 +98,15 @@ h2 em{font-style:normal;color:var(--blue)}
 .main-nav .nav-cta{margin-top:14px;padding:15px 18px;display:flex;align-items:center;justify-content:space-between;border:0;background:var(--navy);color:#fff}
 .main-nav .nav-cta:hover{background:var(--blue);color:#fff}
 
+/* Botão discreto de acesso ao gerador interno (fora do menu, do sitemap e do rodapé). */
+.main-nav .nav-tool{margin-left:8px;flex:0 0 auto;width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid var(--blue);border-radius:4px;background:var(--blue);color:#fff;transition:background .25s,transform .25s var(--ease)}
+.main-nav .nav-tool::after{display:none}
+.main-nav .nav-tool:hover{background:var(--navy);border-color:var(--navy)}
+.main-nav .nav-tool:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.main-nav .nav-tool i{display:block;width:11px;height:11px;border-radius:50%;background:currentColor;opacity:.92}
+.home-page .site-header:not(.scrolled) .main-nav .nav-tool{background:var(--blue);border-color:var(--blue)}
+.home-page .site-header:not(.scrolled) .main-nav .nav-tool:hover{background:var(--navy);border-color:var(--navy)}
+
 /* Hero */
 .hero{position:relative;isolation:isolate;min-height:calc(100svh - 110px);display:flex;align-items:center;overflow:hidden;padding:74px 0 128px;background:var(--white);color:var(--ink)}
 .hero::before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(180deg,rgba(244,246,242,.55) 0%,rgba(244,246,242,.2) 34%,rgba(244,246,242,0) 62%);pointer-events:none}
@@ -477,6 +486,7 @@ dialog[open]{animation:dialog-in .4s var(--ease)}
   .main-nav>a:hover::after,.main-nav>a.active::after{right:0}
   .main-nav .nav-cta{margin:0 0 0 4px;padding:13px 16px;gap:14px;border-radius:4px;font-size:11px}
   .main-nav .nav-cta .icon{width:16px;height:16px}
+  .main-nav .nav-tool{margin:0 0 0 -20px;width:32px;height:32px}
   .hero{min-height:calc(100svh - 120px);padding:90px 0 126px}
   .hero::before{background:linear-gradient(180deg,rgba(244,246,242,.6) 0%,rgba(244,246,242,.18) 32%,rgba(244,246,242,0) 60%)}
   .hero-panel{left:auto;right:var(--hero-media-shift,20px);top:var(--hero-media-top,96px);bottom:auto;height:var(--hero-media-height,min(70vh,520px));width:calc(var(--hero-media-width,440px) + var(--hero-fade-w,96px));opacity:0;transition:opacity .9s ease-out;background:transparent;border-radius:0}
@@ -590,6 +600,9 @@ dialog[open]{animation:dialog-in .4s var(--ease)}
 .home-page .hero{min-height:100svh;padding-top:112px}
 
 @media (max-width:1023px){
+  /* Botão discreto do gerador: ao lado do CTA, na mesma linha do menu. */
+  .main-nav .nav-cta{margin-right:52px}
+  .main-nav .nav-tool{position:absolute;right:20px;bottom:26px;margin:0;width:40px;height:40px}
   .home-page .site-header:not(.scrolled) .main-nav{background:rgba(255,255,255,.99);border-bottom-color:rgba(7,27,43,.1);box-shadow:0 20px 35px rgba(7,27,43,.12)}
   .home-page .site-header:not(.scrolled) .main-nav>a{border-bottom-color:rgba(7,27,43,.08)}
   .home-page .site-header:not(.scrolled) .main-nav .nav-cta{border-bottom:0}
